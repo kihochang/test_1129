@@ -36,7 +36,7 @@ def move(g,p,a,d):
  elif a=='exchange':
   assert g['phase']=='play' and not can(g,p) and not g['exchanged'];ids=sorted(set(d['ids']),reverse=True);assert 1<=len(ids)<=4 and all(0<=i<len(g['hands'][p]) for i in ids);g['discard'] += [g['hands'][p].pop(i) for i in ids];g['hands'][p]+=[c for _ in ids if (c:=draw(g))];g['exchanged']=True
  elif a=='pass':
-  assert g['phase']=='play' and not can(g,p);g['turn']=1-p;g['exchanged']=False
+  assert g['phase']=='play' and not can(g,p) and (g['exchanged'] or not g['hands'][p]);g['turn']=1-p;g['exchanged']=False
  elif a=='claim':
   assert g['phase']=='claim';claim(g,p,d['color'],d['trade']);g['passes']=0
   if g['phase']!='over' and p!=g['priority']:g['turn']=g['priority'];auto(g,g['turn'])
@@ -45,6 +45,14 @@ def move(g,p,a,d):
   if g['passes']>=2:g['phase']='play';g['turn']=1-g['priority']
   else:auto(g,g['turn'])
  else:raise ValueError()
+def skip_claim(g):
+ for _ in range(2):
+  if g['phase']!='claim':return
+  p=g['turn'];auto(g,p)
+  if g['phase']!='claim':return
+  available=sum(n//3 for i,n in enumerate(g['stock'][p]) if g['cups'][i]>=0)
+  if any(x<0 and targets[c]-g['stock'][p][c]<=available for c,x in enumerate(g['cups'])):return
+  move(g,p,'done',{})
 def bot(g):
  for _ in range(12):
   if g['phase'] not in ('play','claim') or g['turn']!=1:return
@@ -90,9 +98,10 @@ class H(SimpleHTTPRequestHandler):
      elif a!='state':
       assert g['phase'] not in ('wait','over') and g['turn']==p
       move(g,p,a,d)
+     skip_claim(g)
      if g.get('ai') and g.get('turn')==1 and g['phase'] in ('play','claim'):
       if a!='state':g['ai_due']=time.monotonic()+1.2
-      elif time.monotonic()>=g.get('ai_due',0):bot(g)
+      elif time.monotonic()>=g.get('ai_due',0):bot(g);skip_claim(g)
      out.update({k:v for k,v in g.items() if k not in ('tokens','deck','discard','bag','hands')});
      if 'hands' in g:out.update(hand=g['hands'][p],otherCount=len(g['hands'][1-p]),can=can(g,p),deckCount=len(g['deck']))
     payload=json.dumps(out,ensure_ascii=False).encode()
