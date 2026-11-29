@@ -21,44 +21,73 @@ def auto(g,p):
  for c in range(5):
   if g['cups'][c]<0 and g['stock'][p][c]>=targets[c]:claim(g,p,c,[0]*5)
   if g['winner']>=0:return
+def move(g,p,a,d):
+ if a=='play':
+  assert g['phase']=='play';t=g['tiles'][d['tile']];s=d['side'];assert s in (0,1);c=g['hands'][p][d['card']];assert legal(t,s,c);g['hands'][p].remove(c);t['sides'][s].append(c);g['log']=g['names'][p]+' 카드 배치';g['turn']=1-p;g['exchanged']=False
+  if all(len(x)==t['n'] for x in t['sides']):
+   v=[sum(c[1] for c in x) for x in t['sides']];w=p if v[0]==v[1] else int((v[1]>v[0])==t['high']);
+   for c in t['cubes']:g['stock'][w][c]+=1
+   g['discard']+=t['sides'][0]+t['sides'][1];t['sides']=[[],[]];t['high']=not t['high'];t['cubes']=[g['bag'].pop() for _ in range(t['n'])] if len(g['bag'])>=t['n'] else [];g['log']=g['names'][w]+' 비행 승리!';g['phase']='claim';g['turn']=w;g['priority']=w;g['passes']=0;auto(g,w)
+  c=draw(g)
+  if c:g['hands'][p].append(c)
+ elif a=='exchange':
+  assert g['phase']=='play' and not can(g,p) and not g['exchanged'];ids=sorted(set(d['ids']),reverse=True);assert 1<=len(ids)<=4 and all(0<=i<len(g['hands'][p]) for i in ids);g['discard'] += [g['hands'][p].pop(i) for i in ids];g['hands'][p]+=[c for _ in ids if (c:=draw(g))];g['exchanged']=True
+ elif a=='pass':
+  assert g['phase']=='play' and not can(g,p);g['turn']=1-p;g['exchanged']=False
+ elif a=='claim':
+  assert g['phase']=='claim';claim(g,p,d['color'],d['trade']);g['passes']=0
+  if g['phase']!='over' and p!=g['priority']:g['turn']=g['priority'];auto(g,g['turn'])
+ elif a=='done':
+  assert g['phase']=='claim';g['passes']+=1;g['turn']=1-p
+  if g['passes']>=2:g['phase']='play';g['turn']=1-g['priority']
+  else:auto(g,g['turn'])
+ else:raise ValueError()
+def bot(g):
+ for _ in range(12):
+  if g['phase'] not in ('play','claim') or g['turn']!=1:return
+  if g['phase']=='claim':
+   for c in range(5):
+    if g['cups'][c]>=0:continue
+    need=max(0,targets[c]-g['stock'][1][c]);trade=[0]*5
+    for i in range(5):
+     if g['cups'][i]>=0:trade[i]=min(need,g['stock'][1][i]//3);need-=trade[i]
+    if not need:move(g,1,'claim',{'color':c,'trade':trade});break
+   else:move(g,1,'done',{})
+   continue
+  opts=[]
+  for i,t in enumerate(g['tiles']):
+   for side in range(2):
+    for j,c in enumerate(g['hands'][1]):
+     if legal(t,side,c):
+      strength=(c[1]-7)*(1 if t['high'] else -1)*(1 if side==1 else -1)
+      opts.append((strength+random.random()*3,i,side,j))
+  if opts:
+   _,i,side,j=max(opts) if g['ai']!='easy' else random.choice(opts)
+   move(g,1,'play',{'tile':i,'side':side,'card':j})
+  elif not g['exchanged'] and g['hands'][1]:move(g,1,'exchange',{'ids':list(range(min(4,len(g['hands'][1]))))})
+  else:move(g,1,'pass',{})
 class H(SimpleHTTPRequestHandler):
  def do_POST(self):
   try:
    d=json.loads(self.rfile.read(int(self.headers['Content-Length'])));a=d['action']
    with lock:
-    if a=='create':
+    if a in ('create','solo'):
      code=str(random.randrange(100000,1000000));
      while code in rooms:code=str(random.randrange(100000,1000000))
      token=secrets.token_hex(16);rooms[code]={'names':[str(d['name'])[:20]],'tokens':[token],'phase':'wait'};out={'code':code,'token':token}
+     if a=='solo':
+      g=rooms[code];g['ai']=d.get('difficulty','normal');g['names'].append('구름이 AI');g['tokens'].append(secrets.token_hex(16));start(g);bot(g)
     elif a=='join':
      code=d['code'];g=rooms[code];assert len(g['names'])==1;token=secrets.token_hex(16);g['names'].append(str(d['name'])[:20]);g['tokens'].append(token);start(g);out={'code':code,'token':token}
     else:
      g=rooms[d['code']];p=g['tokens'].index(d['token']);out={'me':p}
      if a=='rematch':
       assert g['phase']=='over';g['ready']=list(set(g['ready']+[p]));
-      if len(g['ready'])==2:start(g)
+      if g.get('ai') or len(g['ready'])==2:start(g)
      elif a!='state':
       assert g['phase'] not in ('wait','over') and g['turn']==p
-      if a=='play':
-       assert g['phase']=='play';t=g['tiles'][d['tile']];s=d['side'];assert s in (0,1);c=g['hands'][p][d['card']];assert legal(t,s,c);g['hands'][p].remove(c);t['sides'][s].append(c);g['log']=g['names'][p]+' 카드 배치';g['turn']=1-p;g['exchanged']=False
-       if all(len(x)==t['n'] for x in t['sides']):
-        v=[sum(c[1] for c in x) for x in t['sides']];w=p if v[0]==v[1] else int((v[1]>v[0])==t['high']);
-        for c in t['cubes']:g['stock'][w][c]+=1
-        g['discard']+=t['sides'][0]+t['sides'][1];t['sides']=[[],[]];t['high']=not t['high'];t['cubes']=[g['bag'].pop() for _ in range(t['n'])] if len(g['bag'])>=t['n'] else [];g['log']=g['names'][w]+' 비행 승리!';g['phase']='claim';g['turn']=w;g['priority']=w;g['passes']=0;auto(g,w)
-       c=draw(g)
-       if c:g['hands'][p].append(c)
-      elif a=='exchange':
-       assert g['phase']=='play' and not can(g,p) and not g['exchanged'];ids=sorted(set(d['ids']),reverse=True);assert 1<=len(ids)<=4 and all(0<=i<len(g['hands'][p]) for i in ids);g['discard'] += [g['hands'][p].pop(i) for i in ids];g['hands'][p]+=[c for _ in ids if (c:=draw(g))];g['exchanged']=True
-      elif a=='pass':
-       assert g['phase']=='play' and not can(g,p);g['turn']=1-p;g['exchanged']=False
-      elif a=='claim':
-       assert g['phase']=='claim';claim(g,p,d['color'],d['trade']);g['passes']=0
-       if g['phase']!='over' and p!=g['priority']:g['turn']=g['priority'];auto(g,g['turn'])
-      elif a=='done':
-       assert g['phase']=='claim';g['passes']+=1;g['turn']=1-p
-       if g['passes']>=2:g['phase']='play';g['turn']=1-g['priority']
-       else:auto(g,g['turn'])
-      else:raise ValueError()
+      move(g,p,a,d)
+     if g.get('ai') and a!='state':bot(g)
      out.update({k:v for k,v in g.items() if k not in ('tokens','deck','discard','bag','hands')});
      if 'hands' in g:out.update(hand=g['hands'][p],otherCount=len(g['hands'][1-p]),can=can(g,p),deckCount=len(g['deck']))
     payload=json.dumps(out,ensure_ascii=False).encode()
