@@ -1,12 +1,12 @@
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
-import json,random,secrets,threading,os
+import json,random,secrets,threading,os,time
 os.chdir(os.path.dirname(__file__))
 rooms={}; lock=threading.Lock(); counts=[13,11,9,7,5]; targets=[7,6,5,4,3]
 def draw(g):
  if not g['deck']: g['deck'],g['discard']=g['discard'],[];random.shuffle(g['deck'])
  return g['deck'].pop() if g['deck'] else None
 def start(g):
- g.update(deck=[[c,n] for c,k in enumerate(counts) for n in range(1,k+1)],discard=[],bag=[c for c,k in enumerate(counts) for _ in range(k)],tiles=[],turn=random.randrange(2),cups=[-1]*5,stock=[[0]*5 for _ in range(2)],winner=-1,phase='play',exchanged=False,log='비행 시작!',ready=[])
+ g.update(deck=[[c,n] for c,k in enumerate(counts) for n in range(1,k+1)],discard=[],bag=[c for c,k in enumerate(counts) for _ in range(k)],tiles=[],turn=random.randrange(2),cups=[-1]*5,stock=[[0]*5 for _ in range(2)],winner=-1,phase='play',exchanged=False,log='비행 시작!',ready=[],events=[],seq=0)
  random.shuffle(g['deck']);random.shuffle(g['bag']);g['hands']=[[draw(g) for _ in range(8)] for _ in range(2)]
  for i in range(4):g['tiles'].append(dict(n=i+1,high=bool(i%2),cubes=[g['bag'].pop() for _ in range(i+1)],sides=[[],[]]))
 def legal(t,s,c):return t['cubes'].count(c[0])>sum(x[0]==c[0] for x in t['sides'][s])
@@ -15,17 +15,20 @@ def claim(g,p,c,trade):
  a=g['stock'][p];need=max(0,targets[c]-a[c]);assert g['cups'][c]<0 and len(trade)==5 and all(type(x)==int and x>=0 for x in trade) and sum(trade)==need
  assert all(not n or (g['cups'][i]>=0 and a[i]>=3*n) for i,n in enumerate(trade))
  for i,n in enumerate(trade):a[i]-=3*n
- a[c]-=targets[c]-need;g['cups'][c]=p
+ a[c]-=targets[c]-need;g['cups'][c]=p;event(g,'cup',actor=p,color=c)
  if g['cups'].count(p)>=3:g['winner']=p;g['phase']='over'
 def auto(g,p):
  for c in range(5):
   if g['cups'][c]<0 and g['stock'][p][c]>=targets[c]:claim(g,p,c,[0]*5)
   if g['winner']>=0:return
+def event(g,kind,**data):
+ g['seq']+=1;g['events'].append(dict(id=g['seq'],kind=kind,**data));g['events']=g['events'][-30:]
 def move(g,p,a,d):
  if a=='play':
-  assert g['phase']=='play';t=g['tiles'][d['tile']];s=d['side'];assert s in (0,1);c=g['hands'][p][d['card']];assert legal(t,s,c);g['hands'][p].remove(c);t['sides'][s].append(c);g['log']=g['names'][p]+' 카드 배치';g['turn']=1-p;g['exchanged']=False
+  assert g['phase']=='play';t=g['tiles'][d['tile']];s=d['side'];assert s in (0,1);c=g['hands'][p][d['card']];assert legal(t,s,c);g['hands'][p].remove(c);t['sides'][s].append(c);g['log']=g['names'][p]+' 카드 배치';g['turn']=1-p;g['exchanged']=False;event(g,'play',actor=p,tile=d['tile'],side=s,card=c)
   if all(len(x)==t['n'] for x in t['sides']):
    v=[sum(c[1] for c in x) for x in t['sides']];w=p if v[0]==v[1] else int((v[1]>v[0])==t['high']);
+   event(g,'reward',actor=w,tile=d['tile'],gems=t['cubes'][:],sums=v)
    for c in t['cubes']:g['stock'][w][c]+=1
    g['discard']+=t['sides'][0]+t['sides'][1];t['sides']=[[],[]];t['high']=not t['high'];t['cubes']=[g['bag'].pop() for _ in range(t['n'])] if len(g['bag'])>=t['n'] else [];g['log']=g['names'][w]+' 비행 승리!';g['phase']='claim';g['turn']=w;g['priority']=w;g['passes']=0;auto(g,w)
   c=draw(g)
@@ -76,7 +79,7 @@ class H(SimpleHTTPRequestHandler):
      while code in rooms:code=str(random.randrange(100000,1000000))
      token=secrets.token_hex(16);rooms[code]={'names':[str(d['name'])[:20]],'tokens':[token],'phase':'wait'};out={'code':code,'token':token}
      if a=='solo':
-      g=rooms[code];g['ai']=d.get('difficulty','normal');g['names'].append('구름이 AI');g['tokens'].append(secrets.token_hex(16));start(g);bot(g)
+      g=rooms[code];g['ai']=d.get('difficulty','normal');g['names'].append('구름이 AI');g['tokens'].append(secrets.token_hex(16));start(g);g['ai_due']=time.monotonic()+1.2
     elif a=='join':
      code=d['code'];g=rooms[code];assert len(g['names'])==1;token=secrets.token_hex(16);g['names'].append(str(d['name'])[:20]);g['tokens'].append(token);start(g);out={'code':code,'token':token}
     else:
@@ -87,7 +90,9 @@ class H(SimpleHTTPRequestHandler):
      elif a!='state':
       assert g['phase'] not in ('wait','over') and g['turn']==p
       move(g,p,a,d)
-     if g.get('ai') and a!='state':bot(g)
+     if g.get('ai') and g.get('turn')==1 and g['phase'] in ('play','claim'):
+      if a!='state':g['ai_due']=time.monotonic()+1.2
+      elif time.monotonic()>=g.get('ai_due',0):bot(g)
      out.update({k:v for k,v in g.items() if k not in ('tokens','deck','discard','bag','hands')});
      if 'hands' in g:out.update(hand=g['hands'][p],otherCount=len(g['hands'][1-p]),can=can(g,p),deckCount=len(g['deck']))
     payload=json.dumps(out,ensure_ascii=False).encode()
