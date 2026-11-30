@@ -4,3 +4,12 @@ Python 3.10 이상 필요. server.py 실행: python server.py
 방 정보는 서버 메모리에 저장되므로 재시작하면 사라짐. 공개 배포 전 HTTPS, 인증 및 요청 제한 필요.
 프로토타입: 카드 숫자 구성 및 세부 교환 공개 절차 등 원판과 완전 동일한지 검증하지 않음.
 v2.8: 발바닥 버튼, 감정 말풍선, 오리지널 합성 피아노 BGM 및 음량 저장.
+
+v3.1 승수 저장
+로컬: python server.py (SQLite 자동 생성). 같은 브라우저의 저장된 비밀 ID로 승수 유지.
+Render: 영구 PostgreSQL DB를 준비하고 환경변수 DATABASE_URL에 연결 문자열 설정.
+Build Command: pip install -r requirements.txt
+Start Command: python server.py
+DATABASE_URL 미설정 시 SQLite 사용: 무료 Render 재배포/재시작에서 데이터 유실 가능.
+브라우저 데이터 삭제 또는 다른 기기에서는 별도 계정 복구 기능이 없으므로 기록 연결 불가.
+기존 v3.0 승수 기록은 없으므로 0승부터 시작. 진행 중 방은 재배포 시 종료.
