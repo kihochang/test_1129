@@ -61,11 +61,13 @@ def award(g):
 
 # Temporary public test controls; remove before public competitive use.
 def test_rank(token, pin, delta):
-    if type(delta) is not int or not -1000 <= delta <= 1000:raise ValueError("delta")
+    if type(delta) is not int or not -1001 <= delta <= 1000:raise ValueError("delta")
     key=account(token)
     with db() as c:
         points,tier,mission,effect=execute(c,'SELECT points,tier,mission,effect FROM profiles WHERE id=?',(key,)).fetchone()
-        if delta==0:
+        if delta==-1001:
+            points,tier,mission,effect=0,0,0,0
+        elif delta==0:
             if tier>=7 or points<THRESHOLDS[tier+1]:raise ValueError('promotion locked')
             mission+=1
             if mission>=NEED[tier+1]:tier+=1;mission=0;effect=tier

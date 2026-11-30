@@ -98,10 +98,44 @@ def bot(g):
    move(g,1,'exchange',{'ids':list(range(min(4,len(g['hands'][1]))))});return
   else:move(g,1,'pass',{})
 class H(SimpleHTTPRequestHandler):
- extensions_map={**SimpleHTTPRequestHandler.extensions_map,".webmanifest":"application/manifest+json",".js":"text/javascript",".mp3":"audio/mpeg"}
+ extensions_map={**SimpleHTTPRequestHandler.extensions_map,".webmanifest":"application/manifest+json",".js":"text/javascript",".mp3":"audio/mpeg",".wav":"audio/wav"}
  def end_headers(self):
-  self.send_header("Cache-Control", "no-store, max-age=0")
+  path=self.path.split('?',1)[0]
+  cache=self.command in ('GET','HEAD') and path.startswith('/art/') and path.lower().endswith(('.webp','.png','.svg','.mp3','.wav'))
+  self.send_header("Cache-Control", "public, max-age=3600" if cache else "no-store, max-age=0")
   super().end_headers()
+ def send_head(self):
+  # Safari media playback may request byte ranges, including bytes=0-1.
+  path=self.path.split('?',1)[0]
+  if not path.startswith('/art/') or not path.lower().endswith(('.mp3','.wav')) or '..' in path or '%' in path:
+   return super().send_head()
+  import os,re
+  try:f=open(self.translate_path(path),'rb')
+  except OSError:self.send_error(404);return None
+  size=os.fstat(f.fileno()).st_size;start=0;end=size-1;status=200
+  raw=self.headers.get('Range')
+  if raw:
+   m=re.fullmatch(r'bytes=(\d*)-(\d*)',raw.strip())
+   if m and (m[1] or m[2]):
+    if m[1]:start=int(m[1]);end=min(end,int(m[2])) if m[2] else end
+    else:start=max(0,size-int(m[2]))
+    if start>=size or start>end:
+     f.close();self.send_response(416);self.send_header('Content-Range',f'bytes */{size}');self.send_header('Content-Length','0');self.end_headers();return None
+    status=206
+   else:
+    f.close();self.send_response(416);self.send_header('Content-Range',f'bytes */{size}');self.send_header('Content-Length','0');self.end_headers();return None
+  self.send_response(status);self.send_header('Content-Type',self.guess_type(path));self.send_header('Accept-Ranges','bytes');self.send_header('Content-Length',str(end-start+1))
+  if status==206:self.send_header('Content-Range',f'bytes {start}-{end}/{size}')
+  self.end_headers();f.seek(start);self._media_remaining=end-start+1;return f
+ def copyfile(self,source,outputfile):
+  remaining=getattr(self,'_media_remaining',None)
+  if remaining is None:return super().copyfile(source,outputfile)
+  try:
+   while remaining:
+    chunk=source.read(min(65536,remaining))
+    if not chunk:break
+    outputfile.write(chunk);remaining-=len(chunk)
+  finally:self._media_remaining=None
  def do_GET(self):
   if self.path.split("?",1)[0] == "/":self.path="/index.html"
   if self.path.split("?",1)[0] not in ("/index.html","/purin.svg","/manifest.webmanifest") and not self.path.startswith("/art/"):
