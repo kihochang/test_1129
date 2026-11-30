@@ -92,6 +92,12 @@ def bot(g):
   elif not g['exchanged'] and g['hands'][1]:move(g,1,'exchange',{'ids':list(range(min(4,len(g['hands'][1]))))})
   else:move(g,1,'pass',{})
 class H(SimpleHTTPRequestHandler):
+ def end_headers(self):
+  self.send_header("Cache-Control", "no-store, max-age=0")
+  super().end_headers()
+ def do_GET(self):
+  if self.path.split("?",1)[0] == "/":self.path="/index.html"
+  super().do_GET()
  def do_POST(self):
   try:
    d=json.loads(self.rfile.read(int(self.headers['Content-Length'])));a=d['action']
