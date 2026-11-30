@@ -98,6 +98,7 @@ def bot(g):
    move(g,1,'exchange',{'ids':list(range(min(4,len(g['hands'][1]))))});return
   else:move(g,1,'pass',{})
 class H(SimpleHTTPRequestHandler):
+ extensions_map={**SimpleHTTPRequestHandler.extensions_map,".webmanifest":"application/manifest+json",".js":"text/javascript",".mp3":"audio/mpeg"}
  def end_headers(self):
   self.send_header("Cache-Control", "no-store, max-age=0")
   super().end_headers()
