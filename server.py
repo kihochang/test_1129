@@ -117,7 +117,7 @@ class H(SimpleHTTPRequestHandler):
      while code in rooms:code=str(random.randrange(100000,1000000))
      token=secrets.token_hex(16);rooms[code]={'names':[str(d['name'])[:20]],'tokens':[token],'phase':'wait','accounts':[ranks31.account(d.get('account'))]};out={'code':code,'token':token}
      if a=='solo':
-      g=rooms[code];g['ai']=d.get('difficulty','normal');g['names'].append('구름이 AI');g['accounts'].append(None);g['tokens'].append(secrets.token_hex(16));start(g);g['ai_due']=time.monotonic()+1.2
+      g=rooms[code];g['ai']=d.get('difficulty','normal');g['promotion']=d.get('promotion',0);assert g['ai'] in ranks31.MISSIONS[1:];g['names'].append('구름이 AI');g['accounts'].append(None);g['tokens'].append(secrets.token_hex(16));start(g);g['ai_due']=time.monotonic()+1.2
     elif a=='join':
      code=d['code'];g=rooms[code];assert len(g['names'])==1;account=ranks31.account(d.get('account'));assert account!=g['accounts'][0];g['accounts'].append(account);token=secrets.token_hex(16);g['names'].append(str(d['name'])[:20]);g['tokens'].append(token);start(g);out={'code':code,'token':token}
     else:
