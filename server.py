@@ -37,7 +37,7 @@ def move(g,p,a,d):
   c=draw(g)
   if c:g['hands'][p].append(c)
  elif a=='exchange':
-  assert g['phase']=='play' and not can(g,p) and not g['exchanged'];ids=sorted(set(d['ids']),reverse=True);assert 1<=len(ids)<=4 and all(0<=i<len(g['hands'][p]) for i in ids);g['discard'] += [g['hands'][p].pop(i) for i in ids];g['hands'][p]+=[c for _ in ids if (c:=draw(g))];g['exchanged']=True
+  assert g['phase']=='play' and not can(g,p) and not g['exchanged'];ids=sorted(set(d['ids']),reverse=True);assert 1<=len(ids)<=4 and all(0<=i<len(g['hands'][p]) for i in ids);event(g,'exchange',actor=p,hand=[c[:] for c in g['hands'][p]],ids=ids);g['visual_until']=time.monotonic()+2.5;g['discard'] += [g['hands'][p].pop(i) for i in ids];g['hands'][p]+=[c for _ in ids if (c:=draw(g))];g['exchanged']=True
  elif a=='pass':
   assert g['phase']=='play' and not can(g,p) and (g['exchanged'] or not g['hands'][p]);g['turn']=1-p;g['exchanged']=False
  elif a=='claim':
@@ -92,7 +92,8 @@ def bot(g):
   if opts:
    _,i,side,j=max(opts) if g['ai']!='easy' else random.choice(opts)
    move(g,1,'play',{'tile':i,'side':side,'card':j});return
-  elif not g['exchanged'] and g['hands'][1]:move(g,1,'exchange',{'ids':list(range(min(4,len(g['hands'][1]))))})
+  elif not g['exchanged'] and g['hands'][1]:
+   move(g,1,'exchange',{'ids':list(range(min(4,len(g['hands'][1]))))});return
   else:move(g,1,'pass',{})
 class H(SimpleHTTPRequestHandler):
  def end_headers(self):
@@ -118,6 +119,9 @@ class H(SimpleHTTPRequestHandler):
      if a=='rematch':
       assert g['phase']=='over';g['ready']=list(set(g['ready']+[p]));
       if g.get('ai') or len(g['ready'])==2:start(g)
+     elif a=='emote':
+      assert g['phase'] not in ('wait','over') and type(d['emote']) is int and 0<=d['emote']<10
+      now=time.monotonic();last=g.setdefault('emote_at',[-100,-100]);assert now-last[p]>=3;last[p]=now;event(g,'emote',actor=p,emote=d['emote'])
      elif a!='state':
       assert g['phase'] not in ('wait','over') and g['turn']==p and time.monotonic()>=g.get('visual_until',0)
       move(g,p,a,d)
@@ -125,7 +129,7 @@ class H(SimpleHTTPRequestHandler):
      if g.get('ai') and g.get('turn')==1 and g['phase'] in ('play','claim'):
       if a!='state':g['ai_due']=time.monotonic()+1.2
       elif time.monotonic()>=max(g.get('ai_due',0),g.get('visual_until',0)):bot(g);skip_claim(g);g['ai_due']=time.monotonic()+1.2
-     out.update({k:v for k,v in g.items() if k not in ('tokens','deck','discard','bag','hands','ai_due','visual_until')});
+     out.update({k:v for k,v in g.items() if k not in ('tokens','deck','discard','bag','hands','ai_due','visual_until','emote_at')});
      if 'hands' in g:out.update(hand=g['hands'][p],otherCount=len(g['hands'][1-p]),can=can(g,p),deckCount=len(g['deck']))
     payload=json.dumps(out,ensure_ascii=False).encode()
    self.send_response(200)
