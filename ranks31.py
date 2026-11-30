@@ -3,6 +3,7 @@ from contextlib import contextmanager
 THRESHOLDS=(0,5,10,15,20,30,40,50)
 MISSIONS=(None,"easy","normal","hard","expert","master","master","master")
 NEED=(0,5,1,1,1,1,2,3)
+TEST_EFFECTS=True  # Remove after approval
 URL=os.getenv('DATABASE_URL')
 @contextmanager
 def db():
@@ -33,9 +34,9 @@ def account(token):
 def profile(key):
     if key is None:return dict(ai=0,versus=0,wins=0,tier=0,effect=0,points=0,mission=0,losses=0,bot=True)
     with db() as c:ai,versus,effect,points,tier,mission,losses=execute(c,'SELECT ai,versus,effect,points,tier,mission,losses FROM profiles WHERE id=?',(key,)).fetchone()
-    return dict(ai=ai,versus=versus,wins=ai+versus,tier=tier,effect=min(effect,tier),points=points,mission=mission,losses=losses)
+    return dict(ai=ai,versus=versus,wins=ai+versus,tier=tier,effect=effect if TEST_EFFECTS else min(effect,tier),points=points,mission=mission,losses=losses)
 def select(key,effect):
-    assert type(effect)==int and 0<=effect<=profile(key)['tier']
+    assert type(effect)==int and 0<=effect<=(7 if TEST_EFFECTS else profile(key)['tier'])
     with db() as c:execute(c,'UPDATE profiles SET effect=? WHERE id=?',(effect,key))
     return profile(key)
 def award(g):
@@ -51,9 +52,9 @@ def award(g):
                 ai+=bool(g.get('ai'));versus+=not bool(g.get('ai'))
                 if tier<7 and g.get('ai')==MISSIONS[tier+1] and (tier==0 or (old>=THRESHOLDS[tier+1] and g.get('promotion')==tier+1)):
                     mission+=1
-                if tier<7 and points>=THRESHOLDS[tier+1] and mission>=NEED[tier+1]:tier+=1;mission=0;effect=tier
+                if tier<7 and points>=THRESHOLDS[tier+1] and mission>=NEED[tier+1]:tier+=1;mission=0;effect=effect if TEST_EFFECTS else tier
             else:
                 losses+=1
                 while tier and points<THRESHOLDS[tier]:tier-=1;mission=0
-                effect=min(effect,tier)
+                effect=effect if TEST_EFFECTS else min(effect,tier)
             execute(c,'UPDATE profiles SET ai=?,versus=?,effect=?,points=?,tier=?,mission=?,losses=? WHERE id=?',(ai,versus,effect,points,tier,mission,losses,key))
