@@ -1,8 +1,8 @@
 import os, sqlite3, re, hashlib
 from contextlib import contextmanager
-THRESHOLDS=(0,5,10,15,20,30,40,50)
+THRESHOLDS=(0,5,10,15,20,25,30,35)
 MISSIONS=(None,"easy","normal","hard","expert","master","master","master")
-NEED=(0,5,1,1,1,1,2,3)
+NEED=(0,1,1,1,1,1,2,3)
 
 URL=os.getenv('DATABASE_URL')
 @contextmanager
@@ -29,7 +29,7 @@ with db() as c:
 def account(token):
     if not isinstance(token,str) or not re.fullmatch('[a-f0-9]{64}',token):raise ValueError('account')
     key=hashlib.sha256(token.encode()).hexdigest()
-    with db() as c:execute(c,'INSERT INTO profiles(id) VALUES (?) ON CONFLICT DO NOTHING',(key,))
+    with db() as c:execute(c,'INSERT INTO profiles(id,points) VALUES (?,0) ON CONFLICT DO NOTHING',(key,))
     return key
 def profile(key):
     if key is None:return dict(ai=0,versus=0,wins=0,tier=0,effect=0,points=0,mission=0,losses=0,bot=True)
@@ -50,7 +50,7 @@ def award(g):
             points=max(0,points+(1 if won else -1))
             if won:
                 ai+=bool(g.get('ai'));versus+=not bool(g.get('ai'))
-                if tier<7 and g.get('ai')==MISSIONS[tier+1] and (tier==0 or (old>=THRESHOLDS[tier+1] and g.get('promotion')==tier+1)):
+                if tier<7 and g.get('ai')==MISSIONS[tier+1] and (old>=THRESHOLDS[tier+1] and g.get('promotion')==tier+1):
                     mission+=1
                 if tier<7 and points>=THRESHOLDS[tier+1] and mission>=NEED[tier+1]:tier+=1;mission=0;effect=tier
             else:
