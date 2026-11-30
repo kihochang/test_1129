@@ -113,6 +113,7 @@ class H(SimpleHTTPRequestHandler):
    d=json.loads(self.rfile.read(int(self.headers['Content-Length'])));a=d['action']
    with lock:
     if a.startswith("dv_"):out=dvserver.api(d)
+    elif a=='test_rank':out=ranks31.test_rank(d.get('account'),d.get('pin'),d.get('delta'))
     elif a in ('profile','effect'):
      account=ranks31.account(d.get('account'));out=ranks31.profile(account) if a=='profile' else ranks31.select(account,d.get('effect'))
     elif a in ('create','solo'):

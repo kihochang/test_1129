@@ -25,3 +25,5 @@ v3.4.5: PWA head 명시, manifest MIME 및 id 설정, 기존 URL 유지. Safari�
 설정: 기존 디자인 유지, 하단 저장 버튼, 소리 설정 저장/취소, iOS용 Web Audio gain. 메인/게임 선택 전용 오리지널 BGM 추가. 다빈치 로비는 벌룬컵 랭크 패널 공통 함수 사용, 랭크 DB는 독립 유지.
 
 3.4.6: unified music selection, Da Vinci tile preview and compact portrait UI.
+
+3.4.8: Optional rank testing: set RANK_TEST_PIN in Render Environment, then enter it on first footer tap. Remove variable after testing.

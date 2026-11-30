@@ -56,6 +56,7 @@ def tick(g):
   move(g,1,'guess',{'id':t['id'],'n':random.choice(ns)})
 def api(d):
  a=d['action'][3:]
+ if a=='test_rank':return ranks.test_rank(d.get('account'),d.get('pin'),d.get('delta'))
  if a in ('profile','effect'):
   k=ranks.account(d['account']);return ranks.profile(k) if a=='profile' else ranks.select(k,d['effect'])
  if a in ('create','solo','join'):
