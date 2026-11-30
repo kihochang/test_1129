@@ -59,12 +59,9 @@ def award(g):
                 effect=min(effect,tier)
             execute(c,'UPDATE profiles SET ai=?,versus=?,effect=?,points=?,tier=?,mission=?,losses=? WHERE id=?',(ai,versus,effect,points,tier,mission,losses,key))
 
-# Temporary, opt-in test controls. Never enabled without a server-side PIN.
+# Temporary public test controls; remove before public competitive use.
 def test_rank(token, pin, delta):
-    import hmac
-    secret=os.getenv('RANK_TEST_PIN','')
-    if not secret or not isinstance(pin,str) or not hmac.compare_digest(secret,pin):raise ValueError('test disabled')
-    if type(delta) is not int or delta not in (-1,0,1):raise ValueError('delta')
+    if type(delta) is not int or not -1000 <= delta <= 1000:raise ValueError("delta")
     key=account(token)
     with db() as c:
         points,tier,mission,effect=execute(c,'SELECT points,tier,mission,effect FROM profiles WHERE id=?',(key,)).fetchone()
