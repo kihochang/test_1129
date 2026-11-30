@@ -24,7 +24,7 @@ def auto(g,p):
 def event(g,kind,**data):
  
  if kind=='play' and data['actor']!=data['side']:g['visual_until']=time.monotonic()+1.5
- if kind=='reward':g['visual_until']=max(time.monotonic(),g.get('visual_until',0))+3.7
+ if kind=='reward':g['visual_until']=max(time.monotonic(),g.get('visual_until',0))+4.0
  g['seq']+=1;g['events'].append(dict(id=g['seq'],kind=kind,**data));g['events']=g['events'][-30:]
 def move(g,p,a,d):
  if a=='play':
@@ -33,7 +33,7 @@ def move(g,p,a,d):
    v=[sum(c[1] for c in x) for x in t['sides']];w=p if v[0]==v[1] else int((v[1]>v[0])==t['high']);
    event(g,'reward',actor=w,tile=d['tile'],gems=t['cubes'][:],sums=v,sides=[x[:] for x in t['sides']])
    for c in t['cubes']:g['stock'][w][c]+=1
-   g['discard']+=t['sides'][0]+t['sides'][1];t['sides']=[[],[]];t['high']=not t['high'];t['cubes']=[g['bag'].pop() for _ in range(t['n'])] if len(g['bag'])>=t['n'] else [];g['log']=g['names'][w]+' 비행 승리!';g['phase']='claim';g['turn']=w;g['priority']=w;g['resume_turn']=1-p;g['passes']=0;auto(g,w)
+   g['discard']+=t['sides'][0]+t['sides'][1];t['sides']=[[],[]];t['high']=not t['high'];t['cubes']=[g['bag'].pop() for _ in range(t['n'])] if len(g['bag'])>=t['n'] else [];g['log']=g['names'][w]+' 비행 승리!';g['phase']='claim';g['turn']=w;g['priority']=w;g['resume_turn']=1-w;g['passes']=0;auto(g,w)
   c=draw(g)
   if c:g['hands'][p].append(c)
  elif a=='exchange':
