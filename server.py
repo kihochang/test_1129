@@ -24,7 +24,7 @@ def auto(g,p):
 def event(g,kind,**data):
  
  if kind=='play' and data['actor']!=data['side']:g['visual_until']=time.monotonic()+1.5
- if kind=='reward':g['visual_until']=max(time.monotonic(),g.get('visual_until',0))+2.7
+ if kind=='reward':g['visual_until']=max(time.monotonic(),g.get('visual_until',0))+3.7
  g['seq']+=1;g['events'].append(dict(id=g['seq'],kind=kind,**data));g['events']=g['events'][-30:]
 def move(g,p,a,d):
  if a=='play':
