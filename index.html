@@ -70,7 +70,25 @@ body.purin{--cardart:url(art/card0.webp);--sceneart:url(art/scene0.svg);backgrou
 .purin[data-skin="3"]{--card-art:url(art/character3.svg)}
 .purin[data-skin="4"]{--card-art:url(art/character4.svg)}
 .purin[data-skin="5"]{--card-art:url(art/character5.svg)}
-</style><div class="skyflight" id="skyflight"><div class="sun"></div></div><div class="cloud a">☁️</div><div class="cloud b">☁️</div><div class="fx" id="fx"></div><main><button class="sound" id="sound" onclick="toggleSound()">🔊 효과음</button><h1>☁️ 두근두근 벌룬컵</h1><p>우리 둘의 작은 하늘 여행</p><div class="flightcontrols"><button onclick="toggleMusic()" id="music5">🎵 음악 OFF</button><button onclick="toggleFast()" id="fast5">✨ 화려한 연출</button></div><div id="app"></div><div id="err"></div><details><summary>게임 방법</summary>카드 색과 보석 색을 맞춰 내 쪽 또는 상대 쪽에 놓아요. 평지는 낮은 합, 산은 높은 합이 승리! 동점이면 마지막 카드를 낸 사람이 승리해요. 트로피 3개를 모으면 우승. 이미 획득된 색의 보석 3개는 다른 트로피 획득에 필요한 보석 1개로 사용할 수 있어요.</details><footer>v1.6 · 개인용 비공식 팬 프로젝트</footer></main><script>
+
+/* v1.7: single illustrated Purin skin, independent raster artwork */
+body.purin,body.purin[data-scene]{--scene-art:url(art/pudding-paper.webp);--card-art:url(art/purin-card.webp);background:#fff2ce!important}
+body.purin .skyflight,body.purin.ingame .skyflight{background:#fff2ce url(art/pudding-paper.webp) center/520px auto repeat!important;opacity:1!important}
+body.purin.ingame main{margin-inline:auto!important;background:#fff2ce url(art/pudding-paper.webp) center/cover!important}
+body.purin.ingame .land{background:url(art/picnic.webp) center/cover no-repeat!important}
+body.purin.ingame .land.mount{background:url(art/alpine.webp) center/cover no-repeat!important}
+body.purin.ingame .tile{background:#d9a568!important;border-color:#ad7948!important;grid-template-columns:minmax(0,1fr) minmax(100px,1.12fr) minmax(0,1fr)!important}
+body.purin.ingame .side{background:linear-gradient(#fffdf5,#fff3d8)!important}
+body.purin.ingame .side:not(:disabled){background:#eff9de!important}
+body.purin.ingame .ball{background:linear-gradient(#fffdf4,var(--c))!important;border:1px solid #aa7950!important;border-radius:8px!important;isolation:isolate;box-shadow:inset 0 0 0 2px #fff9!important}
+body.purin.ingame .ball::before{background:url(art/purin-card.webp) center/contain no-repeat!important;mix-blend-mode:multiply!important;inset:17px 2px 10px!important;z-index:0!important}
+body.purin.ingame .ball b,body.purin.ingame .ball small{z-index:2!important;position:relative!important}
+body.purin.ingame .ball.picked{outline:3px solid #a855f7!important}
+body.purin.ingame .avatar,body.purin .avatar{background:#fff2c9 url(art/purin-card.webp) center/cover no-repeat!important}
+body.purin.ingame .boardtitle b::after{background:url(art/purin-card.webp) center/contain no-repeat!important}
+body.purin.ingame .land>div:first-of-type{background:#fffdf0ed!important;color:#503b25!important}
+body.purin.ingame .land .reward9{background:#fffdf0e8!important}
+</style><div class="skyflight" id="skyflight"><div class="sun"></div></div><div class="cloud a">☁️</div><div class="cloud b">☁️</div><div class="fx" id="fx"></div><main><button class="sound" id="sound" onclick="toggleSound()">🔊 효과음</button><h1>☁️ 두근두근 벌룬컵</h1><p>우리 둘의 작은 하늘 여행</p><div class="flightcontrols"><button onclick="toggleMusic()" id="music5">🎵 음악 OFF</button><button onclick="toggleFast()" id="fast5">✨ 화려한 연출</button></div><div id="app"></div><div id="err"></div><details><summary>게임 방법</summary>카드 색과 보석 색을 맞춰 내 쪽 또는 상대 쪽에 놓아요. 평지는 낮은 합, 산은 높은 합이 승리! 동점이면 마지막 카드를 낸 사람이 승리해요. 트로피 3개를 모으면 우승. 이미 획득된 색의 보석 3개는 다른 트로피 획득에 필요한 보석 1개로 사용할 수 있어요.</details><footer>v1.7 · 개인용 비공식 팬 프로젝트</footer></main><script>
 let tradeColor=-1,tradeQty=[0,0,0,0,0];let auth=JSON.parse(localStorage.getItem('balloonAuth')||'null'),g,sel=-1,ex=new Set(),busy=false;const C=['#f58b9c','#f4d46d','#91d6a6','#8dbcf5','#b9b4c8'],N=['빨강','노랑','초록','파랑','회색'],T=[7,6,5,4,3];const esc=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));const gem=c=>`<i class="gem" style="background:${C[c]}"></i>`;const balloon=c=>`<svg viewBox="0 0 40 48"><path d="M20 36C-5 14 6 2 20 2S45 14 20 36" fill="${C[c]}" stroke="#ffffff" stroke-width="2"/><ellipse cx="20" cy="17" rx="8" ry="14" fill="#fff" opacity=".35"/><path d="M15 33L17 40M25 33L23 40" stroke="#8c7166"/><rect x="15" y="39" width="10" height="7" rx="2" fill="#c69a73"/></svg>`;
 
 let audio, muted=localStorage.getItem('balloonMute')==='1';
