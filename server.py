@@ -6,7 +6,7 @@ def draw(g):
  if not g['deck']: g['deck'],g['discard']=g['discard'],[];random.shuffle(g['deck'])
  return g['deck'].pop() if g['deck'] else None
 def start(g):
- g.update(deck=[[c,n] for c,k in enumerate(counts) for n in range(1,k+1)],discard=[],bag=[c for c,k in enumerate(counts) for _ in range(k)],tiles=[],turn=random.randrange(2),cups=[-1]*5,stock=[[0]*5 for _ in range(2)],winner=-1,phase='play',exchanged=False,log='비행 시작!',ready=[],events=[],seq=0)
+ g.update(deck=[[c,n] for c,k in enumerate(counts) for n in range(1,k+1)],discard=[],bag=[c for c,k in enumerate(counts) for _ in range(k)],tiles=[],turn=random.randrange(2),cups=[-1]*5,stock=[[0]*5 for _ in range(2)],winner=-1,phase='play',exchanged=False,log='비행 시작!',ready=[],events=[],seq=0,skin=random.randrange(6),scene=random.randrange(6),round_id=secrets.token_hex(8))
  random.shuffle(g['deck']);random.shuffle(g['bag']);g['hands']=[[draw(g) for _ in range(8)] for _ in range(2)]
  for i in range(4):g['tiles'].append(dict(n=i+1,high=bool(i%2),cubes=[g['bag'].pop() for _ in range(i+1)],sides=[[],[]]))
 def legal(t,s,c):return t['cubes'].count(c[0])>sum(x[0]==c[0] for x in t['sides'][s])
@@ -30,7 +30,7 @@ def move(g,p,a,d):
    v=[sum(c[1] for c in x) for x in t['sides']];w=p if v[0]==v[1] else int((v[1]>v[0])==t['high']);
    event(g,'reward',actor=w,tile=d['tile'],gems=t['cubes'][:],sums=v)
    for c in t['cubes']:g['stock'][w][c]+=1
-   g['discard']+=t['sides'][0]+t['sides'][1];t['sides']=[[],[]];t['high']=not t['high'];t['cubes']=[g['bag'].pop() for _ in range(t['n'])] if len(g['bag'])>=t['n'] else [];g['log']=g['names'][w]+' 비행 승리!';g['phase']='claim';g['turn']=w;g['priority']=w;g['passes']=0;auto(g,w)
+   g['discard']+=t['sides'][0]+t['sides'][1];t['sides']=[[],[]];t['high']=not t['high'];t['cubes']=[g['bag'].pop() for _ in range(t['n'])] if len(g['bag'])>=t['n'] else [];g['log']=g['names'][w]+' 비행 승리!';g['phase']='claim';g['turn']=w;g['priority']=w;g['resume_turn']=1-p;g['passes']=0;auto(g,w)
   c=draw(g)
   if c:g['hands'][p].append(c)
  elif a=='exchange':
@@ -42,7 +42,7 @@ def move(g,p,a,d):
   if g['phase']!='over' and p!=g['priority']:g['turn']=g['priority'];auto(g,g['turn'])
  elif a=='done':
   assert g['phase']=='claim';g['passes']+=1;g['turn']=1-p
-  if g['passes']>=2:g['phase']='play';g['turn']=1-g['priority']
+  if g['passes']>=2:g['phase']='play';g['turn']=g['resume_turn']
   else:auto(g,g['turn'])
  else:raise ValueError()
 def skip_claim(g):
@@ -53,6 +53,20 @@ def skip_claim(g):
   available=sum(n//3 for i,n in enumerate(g['stock'][p]) if g['cups'][i]>=0)
   if any(x<0 and targets[c]-g['stock'][p][c]<=available for c,x in enumerate(g['cups'])):return
   move(g,p,'done',{})
+def evaluate(g,t,side,c,strength):
+ level={'easy':0,'normal':1,'hard':2,'expert':3,'master':4}.get(g['ai'],1)
+ if level<2:return strength+random.random()*3
+ sums=[sum(x[1] for x in a) for a in t['sides']];sums[side]+=c[1]
+ sign=1 if t['high'] else -1
+ margin=(sums[1]-sums[0])*sign
+ progress=sum(map(len,t['sides']))+1
+ reward=sum((2 if g['cups'][x]<0 else .2)+g['stock'][1][x]/targets[x] for x in t['cubes'])
+ score=strength+reward*.4+progress*.3
+ if level>=3:score+=margin*progress/(2*t['n'])*.6+reward*(1 if margin>0 else -1)*progress/(2*t['n'])
+ if level>=4:
+  threat=sum((g['stock'][0][x]+1)/targets[x] for x in t['cubes'] if g['cups'][x]<0)
+  score+=threat*(1 if margin>0 else -1)+ (reward*3 if progress==2*t['n'] and margin>0 else 0)
+ return score+random.random()*(.8 if level==2 else .15)
 def bot(g):
  for _ in range(12):
   if g['phase'] not in ('play','claim') or g['turn']!=1:return
@@ -71,10 +85,10 @@ def bot(g):
     for j,c in enumerate(g['hands'][1]):
      if legal(t,side,c):
       strength=(c[1]-7)*(1 if t['high'] else -1)*(1 if side==1 else -1)
-      opts.append((strength+random.random()*3,i,side,j))
+      opts.append((evaluate(g,t,side,c,strength),i,side,j))
   if opts:
    _,i,side,j=max(opts) if g['ai']!='easy' else random.choice(opts)
-   move(g,1,'play',{'tile':i,'side':side,'card':j})
+   move(g,1,'play',{'tile':i,'side':side,'card':j});return
   elif not g['exchanged'] and g['hands'][1]:move(g,1,'exchange',{'ids':list(range(min(4,len(g['hands'][1]))))})
   else:move(g,1,'pass',{})
 class H(SimpleHTTPRequestHandler):
@@ -101,8 +115,8 @@ class H(SimpleHTTPRequestHandler):
      skip_claim(g)
      if g.get('ai') and g.get('turn')==1 and g['phase'] in ('play','claim'):
       if a!='state':g['ai_due']=time.monotonic()+1.2
-      elif time.monotonic()>=g.get('ai_due',0):bot(g);skip_claim(g)
-     out.update({k:v for k,v in g.items() if k not in ('tokens','deck','discard','bag','hands')});
+      elif time.monotonic()>=g.get('ai_due',0):bot(g);skip_claim(g);g['ai_due']=time.monotonic()+1.2
+     out.update({k:v for k,v in g.items() if k not in ('tokens','deck','discard','bag','hands','ai_due')});
      if 'hands' in g:out.update(hand=g['hands'][p],otherCount=len(g['hands'][1-p]),can=can(g,p),deckCount=len(g['deck']))
     payload=json.dumps(out,ensure_ascii=False).encode()
    self.send_response(200)
