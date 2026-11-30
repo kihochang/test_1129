@@ -14,3 +14,32 @@
 #dv340{padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));font-family:'Apple SD Gothic Neo','NanumSquareRound',system-ui,sans-serif;font-weight:700}#dv340 .dvinitial{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}#dv340 .dvinitial .dvtiles{grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}#dv340 .dvinitial .dvblock{height:clamp(45px,11dvh,100px);font-size:clamp(20px,6vw,32px)}#dv340 .dvstatus{border:0;box-shadow:none;background:transparent!important;justify-content:flex-start;text-align:left;padding:3px;gap:8px;min-height:78px}#dv340 .dvstatus img{width:76px;height:76px;object-fit:contain;border-radius:24px}#dv340 .dvstatus div{display:grid;gap:4px}#dv340 .dvstatus small{color:#ad7940;font-size:12px}#dv340 .dvstatus strong{font-size:clamp(16px,4.5vw,22px);font-weight:900;letter-spacing:-.6px}#dv340 .dvcenter>p b{font-size:20px;color:#a66a2c}#dv340 .dvblock.selected,#dv340 .dvnums .selected{outline-color:var(--dv-tier);box-shadow:0 0 8px var(--dv-tier)}.dvrecords article{padding:0;overflow:hidden}.dvrecords article>small{display:flex;justify-content:space-between;align-items:center;padding:9px;background:#f5d17d;color:#79502d}.dvrecords article.other{background:#edf1f8;border-color:#a6b9d3}.dvrecords article.other>small{background:#c6d8ee;color:#486b98}.dvrecords article>div{padding:9px;margin:0}.dvrecords article>small b{font-size:15px}.dvnotebook{animation:dvPop .35s ease-out}.dvrank{display:flex;align-items:center;gap:10px}.dvrank>img{width:76px;height:76px;object-fit:contain}.dvrank>div{flex:1}.dvrank button{margin:3px}.dvrank p{font-size:12px}
 
 #dv340 .rankLobby322{display:grid!important;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:5px!important;padding:9px!important;text-align:center;background:#fff9e9;border:1px solid #d5b579;border-radius:15px;color:#704727}#dv340 .rankLobby322 .rankRight323 button{font-size:12px}#dv340 .rankLobby322>button{width:100%}#dv340{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
+/* 3.4.6: proportional tiles and compact portrait layout */
+#dv340{overflow:hidden;box-sizing:border-box;font-family:'Apple SD Gothic Neo','Arial Rounded MT Bold',system-ui,sans-serif}
+#dv340 .dvwrap{height:100%;min-height:0;gap:clamp(4px,1dvh,9px)}
+#dv340 .dvtop{min-height:38px;flex:none}
+#dv340 .dvboard{min-height:0;gap:clamp(4px,1dvh,10px)}
+#dv340 .dvpanel{padding:6px;min-height:0}
+#dv340 .dvboard>.dvpanel:last-child{gap:8px;padding:6px;flex:none}
+#dv340 .dvownprofile{min-height:40px;padding:3px 6px}
+#dv340 .dvownprofile>img{width:34px;height:34px}
+#dv340 .dvhand{gap:5px;padding:3px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+#dv340 .dvhand .dvblock{width:100%;height:clamp(32px,7dvh,62px);font-size:clamp(15px,4vw,24px)}
+#dv340 .dvcenter{gap:5px;justify-content:center}
+#dv340 .dvstatus{min-height:0;gap:5px;padding:0}
+#dv340 .dvstatus img{width:clamp(40px,8dvh,70px);height:clamp(40px,8dvh,70px);border-radius:12px}
+#dv340 .dvstatus div{flex:1;background:#fff9e8;border:1px dashed #d3a76a;border-radius:18px;padding:6px 9px;box-shadow:none}
+#dv340 .dvstatus strong{font-size:clamp(13px,4vw,19px);line-height:1.2}
+#dv340 .dvremain346{font-size:12px;color:#906032}#dv340 .dvremain346 b{font-size:18px}
+#dv340 .dvnums{gap:5px}#dv340 .dvnums button{min-height:30px;padding:4px;font-size:17px}
+#dv340 .dvSubmit{margin-top:5px;min-height:36px;background:linear-gradient(#fff3aa,#f5c64e)}
+#dv340 .dvactions{flex-wrap:nowrap;gap:8px}#dv340 .dvactions button{flex:1;font-size:clamp(12px,3.6vw,17px);min-height:44px;background:linear-gradient(#fff4a6,#f5c24a)}#dv340 .dvactions button+button{background:linear-gradient(#e2fff0,#9bd8b8);border-color:#6da58b;box-shadow:0 3px #60967d;color:#326a52}
+#dv340 .dvinitial{justify-content:center;gap:clamp(8px,2dvh,20px);padding:10px}
+#dv340 .dvinitial .dvtiles{grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(5px,2vw,10px);width:100%}
+#dv340 .dvinitial .dvblock{width:100%;height:auto;aspect-ratio: .69;max-height:15dvh;font-size:clamp(20px,6vw,32px)}
+#dv340 .dvcenter .dvtiles{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}#dv340 .dvcenter .dvtiles .dvblock{height:clamp(29px,5.5dvh,49px)}
+#dv340 .dvhero{max-height:clamp(55px,16dvh,120px)}#dv340 .pgmode{min-height:clamp(38px,7dvh,56px)}
+#dv340 .rankLobby322 .emblem323{width:clamp(52px,12dvh,100px);height:clamp(52px,12dvh,100px)}
+.dvPreviewTile346{position:relative;display:grid;place-items:center;width:58px;height:83px;background:linear-gradient(#fff8d8,#f4d080);border:2px solid #b68a4c;border-radius:10px;color:#79502d;font-size:32px;font-weight:900;outline:3px solid var(--dv-tier);box-shadow:0 3px #b68a4c}
+#dv340 .dvblock.selected{position:relative}#dv340 .dvblock.selected:before,#dv340 .dvblock.selected:after{content:none}
+@media(max-height:700px){#dv340 .dvhand .dvblock{height:clamp(29px,6dvh,45px)}#dv340 .dvseal{display:none!important}#dv340 .dvprofile img{width:28px;height:28px}#dv340 .dvownprofile button{min-height:32px;min-width:32px}#dv340 .dvblock small{font-size:8px}#dv340 .dvstatus img{width:42px;height:42px}}
