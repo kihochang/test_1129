@@ -6,7 +6,7 @@ def draw(g):
  if not g['deck']: g['deck'],g['discard']=g['discard'],[];random.shuffle(g['deck'])
  return g['deck'].pop() if g['deck'] else None
 def start(g):
- g.update(deck=[[c,n] for c,k in enumerate(counts) for n in range(1,k+1)],discard=[],bag=[c for c,k in enumerate(counts) for _ in range(k)],tiles=[],turn=random.randrange(2),cups=[-1]*5,stock=[[0]*5 for _ in range(2)],winner=-1,phase='play',exchanged=False,log='비행 시작!',ready=[],events=[],seq=0,skin=random.randrange(6),scene=random.randrange(6),round_id=secrets.token_hex(8))
+ g.update(deck=[[c,n] for c,k in enumerate(counts) for n in range(1,k+1)],discard=[],bag=[c for c,k in enumerate(counts) for _ in range(k)],tiles=[],turn=random.randrange(2),cups=[-1]*5,stock=[[0]*5 for _ in range(2)],winner=-1,phase='play',exchanged=False,log='비행 시작!',ready=[],events=[],seq=0,skin=random.randrange(6),scene=random.randrange(6),round_id=secrets.token_hex(8),visual_until=0)
  random.shuffle(g['deck']);random.shuffle(g['bag']);g['hands']=[[draw(g) for _ in range(8)] for _ in range(2)]
  for i in range(4):g['tiles'].append(dict(n=i+1,high=bool(i%2),cubes=[g['bag'].pop() for _ in range(i+1)],sides=[[],[]]))
 def legal(t,s,c):return t['cubes'].count(c[0])>sum(x[0]==c[0] for x in t['sides'][s])
@@ -22,13 +22,16 @@ def auto(g,p):
   if g['cups'][c]<0 and g['stock'][p][c]>=targets[c]:claim(g,p,c,[0]*5)
   if g['winner']>=0:return
 def event(g,kind,**data):
+ 
+ if kind=='play' and data['actor']!=data['side']:g['visual_until']=time.monotonic()+1.5
+ if kind=='reward':g['visual_until']=max(time.monotonic(),g.get('visual_until',0))+2.7
  g['seq']+=1;g['events'].append(dict(id=g['seq'],kind=kind,**data));g['events']=g['events'][-30:]
 def move(g,p,a,d):
  if a=='play':
   assert g['phase']=='play';t=g['tiles'][d['tile']];s=d['side'];assert s in (0,1);c=g['hands'][p][d['card']];assert legal(t,s,c);g['hands'][p].remove(c);t['sides'][s].append(c);g['log']=g['names'][p]+' 카드 배치';g['turn']=1-p;g['exchanged']=False;event(g,'play',actor=p,tile=d['tile'],side=s,card=c)
   if all(len(x)==t['n'] for x in t['sides']):
    v=[sum(c[1] for c in x) for x in t['sides']];w=p if v[0]==v[1] else int((v[1]>v[0])==t['high']);
-   event(g,'reward',actor=w,tile=d['tile'],gems=t['cubes'][:],sums=v)
+   event(g,'reward',actor=w,tile=d['tile'],gems=t['cubes'][:],sums=v,sides=[x[:] for x in t['sides']])
    for c in t['cubes']:g['stock'][w][c]+=1
    g['discard']+=t['sides'][0]+t['sides'][1];t['sides']=[[],[]];t['high']=not t['high'];t['cubes']=[g['bag'].pop() for _ in range(t['n'])] if len(g['bag'])>=t['n'] else [];g['log']=g['names'][w]+' 비행 승리!';g['phase']='claim';g['turn']=w;g['priority']=w;g['resume_turn']=1-p;g['passes']=0;auto(g,w)
   c=draw(g)
@@ -116,13 +119,13 @@ class H(SimpleHTTPRequestHandler):
       assert g['phase']=='over';g['ready']=list(set(g['ready']+[p]));
       if g.get('ai') or len(g['ready'])==2:start(g)
      elif a!='state':
-      assert g['phase'] not in ('wait','over') and g['turn']==p
+      assert g['phase'] not in ('wait','over') and g['turn']==p and time.monotonic()>=g.get('visual_until',0)
       move(g,p,a,d)
      skip_claim(g)
      if g.get('ai') and g.get('turn')==1 and g['phase'] in ('play','claim'):
       if a!='state':g['ai_due']=time.monotonic()+1.2
-      elif time.monotonic()>=g.get('ai_due',0):bot(g);skip_claim(g);g['ai_due']=time.monotonic()+1.2
-     out.update({k:v for k,v in g.items() if k not in ('tokens','deck','discard','bag','hands','ai_due')});
+      elif time.monotonic()>=max(g.get('ai_due',0),g.get('visual_until',0)):bot(g);skip_claim(g);g['ai_due']=time.monotonic()+1.2
+     out.update({k:v for k,v in g.items() if k not in ('tokens','deck','discard','bag','hands','ai_due','visual_until')});
      if 'hands' in g:out.update(hand=g['hands'][p],otherCount=len(g['hands'][1-p]),can=can(g,p),deckCount=len(g['deck']))
     payload=json.dumps(out,ensure_ascii=False).encode()
    self.send_response(200)
