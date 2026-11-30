@@ -97,12 +97,15 @@ def bot(g):
   elif not g['exchanged'] and g['hands'][1]:
    move(g,1,'exchange',{'ids':list(range(min(4,len(g['hands'][1]))))});return
   else:move(g,1,'pass',{})
+def re_version355(path):
+ return bool(__import__("re").search(r"[?&]v=[0-9a-f]{12}(?:&|$)",path))
+
 class H(SimpleHTTPRequestHandler):
  extensions_map={**SimpleHTTPRequestHandler.extensions_map,".webmanifest":"application/manifest+json",".js":"text/javascript",".mp3":"audio/mpeg",".wav":"audio/wav"}
  def end_headers(self):
   path=self.path.split('?',1)[0]
   cache=self.command in ('GET','HEAD') and path.startswith('/art/') and path.lower().endswith(('.webp','.png','.svg','.mp3','.wav'))
-  self.send_header("Cache-Control", "public, max-age=3600" if cache else "no-store, max-age=0")
+  self.send_header("Cache-Control", "public, max-age=31536000, immutable" if cache and re_version355(self.path) else ("no-cache, must-revalidate" if cache else "no-store, max-age=0"))
   super().end_headers()
  def send_head(self):
   # Safari media playback may request byte ranges, including bytes=0-1.
