@@ -18,3 +18,5 @@ DATABASE_URL 미설정 시 SQLite 사용: 무료 Render 재배포/재시작에�
 v3.2.4: 티어 효과 테스트 해금 제거, 현재 티어 이하만 적용(서버 검증). 모든 티어 미리보기 유지. 대기실 노란 배경, 카드 및 보석 파티클 개선.
 
 3.4.0: landscape CSS; Da Vinci Code local AI prototype (24 tiles, no jokers, no multiplayer/rank writes). Existing database unchanged.
+
+3.4.4: Da Vinci server rooms, independent rank tables, standalone manifest, status and history UI, audio routing. Uses existing DATABASE_URL. Rooms are in memory; server restart ends active games. Base 24 tiles (no joker). iOS standalone requires home-screen installation; system status bar may remain. AI levels beyond easy share deduction logic. Actual mobile/Neon deployment not tested.

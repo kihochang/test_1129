@@ -1,6 +1,7 @@
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 import json,random,secrets,threading,os,time
 import ranks31
+import dvserver
 os.chdir(os.path.dirname(__file__))
 rooms={}; lock=threading.Lock(); counts=[13,11,9,7,5]; targets=[7,6,5,4,3]
 def draw(g):
@@ -102,7 +103,7 @@ class H(SimpleHTTPRequestHandler):
   super().end_headers()
  def do_GET(self):
   if self.path.split("?",1)[0] == "/":self.path="/index.html"
-  if self.path.split("?",1)[0] not in ("/index.html","/purin.svg") and not self.path.startswith("/art/"):
+  if self.path.split("?",1)[0] not in ("/index.html","/purin.svg","/manifest.webmanifest") and not self.path.startswith("/art/"):
    self.send_error(404);return
   if ".." in self.path or "%" in self.path:self.send_error(404);return
   super().do_GET()
@@ -110,7 +111,8 @@ class H(SimpleHTTPRequestHandler):
   try:
    d=json.loads(self.rfile.read(int(self.headers['Content-Length'])));a=d['action']
    with lock:
-    if a in ('profile','effect'):
+    if a.startswith("dv_"):out=dvserver.api(d)
+    elif a in ('profile','effect'):
      account=ranks31.account(d.get('account'));out=ranks31.profile(account) if a=='profile' else ranks31.select(account,d.get('effect'))
     elif a in ('create','solo'):
      code=str(random.randrange(100000,1000000));
