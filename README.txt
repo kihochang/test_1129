@@ -29,3 +29,4 @@ v3.4.5: PWA head 명시, manifest MIME 및 id 설정, 기존 URL 유지. Safari�
 3.4.8: Optional rank testing: set RANK_TEST_PIN in Render Environment, then enter it on first footer tap. Remove variable after testing.
 
 v3.5.0: BGM 단일 HTMLAudioElement, 효과음 오프라인 합성 WAV 스프라이트와 단일 AudioContext, 동시 효과음 최대 4개. iOS에서는 HTMLAudioElement 볼륨 제어가 제한될 수 있으며 기기 볼륨을 사용해야 할 수 있음. 미디어 HTTP Range 및 정적 이미지/음원 캐시 적용. 설정 UI 공통화, 이미지에 포함된 이전 버전 제거, 좌측 푸딩 브론즈 초기화(승점/티어/미션/효과), 우측 점수 입력, 중앙 승급 1승. 임시 테스트 API는 공개 상태이므로 테스트 후 제거 필요. 손패 아웃라인 CSS 및 필드 소형 입자. 실제 iOS 청감/성능 검증 필요.
+v3.5.1: 상시 아웃라인 강화, 티어별 닉네임 색상(달성 티어 기준), 두 게임 티어 보상 미리보기 추가. 오디오 변경 없음.
