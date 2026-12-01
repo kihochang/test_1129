@@ -1,0 +1,12 @@
+/* 3.7.1: restore selection and visible crystal scale; bound continuous effects. */
+body.purin.ingame[data-skin] .hand8 .ball.owned350.picked,body.purin.ingame .hand8 .ball.picked{outline:2px solid #a855f7!important;outline-offset:1px!important;box-shadow:0 0 0 1px #e5ccff,0 4px 0 var(--edge350,#a855f7)!important;z-index:3!important}
+body.purin.ingame .land.has3d365 .reward9 .gem.gem369,body.purin.ingame .tile .land .reward9 .gem.gem369{width:clamp(18px,6vw,26px)!important;height:clamp(18px,6vw,26px)!important;flex-shrink:0!important}
+body.purin.ingame .inventory .gem27.crystal370{width:20px!important;height:20px!important;margin-right:2px!important}
+body.purin.ingame .oppgems9 i.crystal370{width:18px!important;height:18px!important}
+body.ingame img.crystalImg370{object-fit:contain!important}
+body.ingame .hand8 .dust352:nth-last-child(n+3){display:none!important}
+body.ingame .hand8 .dust352{text-shadow:0 0 2px currentColor!important}
+.fxWings{filter:drop-shadow(0 0 4px var(--fx))!important}
+.particles371{contain:strict}
+body.paused371 *,body.paused371 *::before,body.paused371 *::after{animation-play-state:paused!important}
+body:has(#dv340) #app *,body:has(#pudding353) #app *{animation-play-state:paused!important}

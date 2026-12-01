@@ -63,3 +63,9 @@ QA-v367.md 참고. 기존 DB/환경변수 유지, 프런트 및 server.py 동시
 - 변경 파일: index.html, server.py, ranks31.py, art/balloon369.js/css, art/balloon367.js, art/arena365.js, art/balloon369-gallery.html, art/gem370-*.webp.
 - 전체 파일 교체 후 Render 재배포, DATABASE_URL 유지. 실제 iPhone/Neon/두 기기 온라인 QA는 직접 확인 필요.
 - 테스트: python test_patch370.py / python test_rank369.py (임시 DB).
+
+[v3.7.1 버그 및 성능 수정]
+- 벌룬컵 보석 크기 복원, 선택 카드 보라색 아웃라인 복원.
+- BGM과 효과음 Web Audio 통합, 벌룬컵 음원 -10dB, 효과음 중 자동 덕킹. 최초 터치 시 오디오 활성화.
+- Canvas 티어 파티클, 경기장 GPU 부하 감소, 공유 이미지 분리, 백그라운드 처리 및 폼폼푸린 고정.
+- 변경은 주로 프런트/음원/리소스이며 기존 서버와 랭크 데이터 유지. 전체 프로젝트 교체 후 배포. QA-v371.md / CHECKLIST-v371.html 참고.

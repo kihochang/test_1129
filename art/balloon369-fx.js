@@ -55,28 +55,14 @@ function wings(x,y){
 }
 function richParticle(x,y,i,n,phase=0){
  const a=i/n*Math.PI*2+random(-.23,.23),rad=random(25,48+tier*8),c=colors()[i%colors().length];
- const px=x+Math.cos(a)*random(12,23),py=y+Math.sin(a)*random(12,21),dx=Math.cos(a)*rad,dy=Math.sin(a)*rad;
- let el=document.createElement('i');let fire=tier===6&&i%3!==0,shard=tier===4&&i%2===0,ray=tier>=5&&i%6===0;
- el.className=fire?'fxFireParticle':shard?'fxShard':ray?'fxRay':'fxSpark';
- let size=random(3,tier>=5?10:8),height=fire?size*2.4:ray?random(15,30):shard?size*1.5:size;
- el.style.cssText=`left:${px-size/2}px;top:${py-height/2}px;width:${ray?2:size}px;height:${height}px;--p:${c}`;layer.append(el);
- let rot=fire?Math.atan2(dx,-dy)*180/Math.PI:random(-130,130),d=random(750,1450)+tier*30;
- el.animate([{opacity:0,transform:`rotate(${rot}deg) scale(.35)`},{opacity:1,transform:`translate(${dx*.28}px,${dy*.28}px) rotate(${rot}deg) scale(1.2)`,offset:.18},{opacity:.88,transform:`translate(${dx*.8}px,${dy*.8-(fire?17:8)}px) rotate(${rot+22}deg) scale(.8)`,offset:.62},{opacity:0,transform:`translate(${dx}px,${dy+(fire?-45:24)}px) rotate(${rot+70}deg) scale(.12)`}],{duration:d,delay:phase,fill:'both',easing:'cubic-bezier(.12,.5,.3,1)'}).onfinish=()=>el.remove();
+ particle371(layer,{x:x+Math.cos(a)*random(12,23),y:y+Math.sin(a)*random(12,21),dx:Math.cos(a)*rad,dy:Math.sin(a)*rad,color:c,size:random(4,tier>=5?12:9),kind:tier===6&&i%3!==0?'fire':tier===4&&i%2===0?'shard':tier>=5&&i%6===0?'ray':'spark',rot:a,duration:random(750,1450)+tier*30,delay:phase});
 }
 function signatureBurst(x,y){
  if(![4,5,7].includes(tier))return;
  const type=tier, n=type===4?17:type===5?21:30;
  const palette=type===7?rainbow:colors();
  // Second radial burst of substantial, clearly shaped particles, in addition to the original fine dust.
- for(let i=0;i<n;i++){
-  const a=2*Math.PI*i/n+random(-.16,.16), r=random(43,type===7?105:86), dx=Math.cos(a)*r,dy=Math.sin(a)*r;
-  const e=document.createElement('i'), c=palette[i%palette.length], size=random(6,type===7?13:11);
-  e.className=type===4?'fxFacet':type===5?'fxRune':'fxCelestial';
-  e.style.cssText=`left:${x-size/2}px;top:${y-size/2}px;width:${size}px;height:${size*(type===4?1.9:1)}px;--p:${c}`;
-  if(type===5)e.innerHTML=`<svg viewBox="0 0 24 24"><path d="M12 1L23 12L12 23L1 12Z M12 5V19 M5 12H19" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
-  layer.append(e);const rot=a*180/Math.PI+90;
-  e.animate([{opacity:0,transform:`translate(0,0) rotate(${rot}deg) scale(.2)`},{opacity:1,transform:`translate(${dx*.45}px,${dy*.45}px) rotate(${rot}deg) scale(1.25)`,offset:.23},{opacity:.9,transform:`translate(${dx*.85}px,${dy*.85}px) rotate(${rot+65}deg) scale(.85)`,offset:.65},{opacity:0,transform:`translate(${dx}px,${dy+(type===4?22:-18)}px) rotate(${rot+140}deg) scale(.1)`}],{duration:random(900,1450),delay:230+i%5*50,fill:'both',easing:'cubic-bezier(.14,.65,.32,1)'}).onfinish=()=>e.remove();
- }
+ for(let i=0;i<n;i++){const a=2*Math.PI*i/n+random(-.16,.16),r=random(43,type===7?105:86);particle371(layer,{x,y,dx:Math.cos(a)*r,dy:Math.sin(a)*r,color:palette[i%palette.length],size:random(7,type===7?14:12),kind:type===4?'shard':type===5?'rune':'spark',rot:a,duration:random(900,1450),delay:230+i%5*50});}
  // Each tier has a recognizably different impact: diamond star flash, master spiral, challenger radiant coronet.
  const f=document.createElement('div');f.className='signatureImpact';f.style.cssText=`left:${x}px;top:${y}px;--p:${palette[0]}`;
  let svg='';
@@ -87,13 +73,13 @@ function signatureBurst(x,y){
  f.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.22) rotate(-18deg)'},{opacity:.95,transform:'translate(-50%,-50%) scale(.93) rotate(0deg)',offset:.23},{opacity:.55,transform:'translate(-50%,-50%) scale(1.18) rotate(18deg)',offset:.55},{opacity:0,transform:'translate(-50%,-50%) scale(1.6) rotate(45deg)'}],{duration:type===7?1350:1050,delay:130,fill:'both',easing:'ease-out'}).onfinish=()=>f.remove();
 }
 function burst(x,y){
- const n=[7,13,24,42,64,76,80,108][tier];
+ const n=[7,13,24,32,44,48,54,64][tier];
  signatureBurst(x,y);
  if(tier>=1)ring(x,y,tier>=3?59:43,0);
  if(tier>=3){ring(x,y,64,170);wings(x,y);}
  if(tier>=5){let sig=document.createElement('div');sig.className='fxSigil';sig.style.left=x+'px';sig.style.top=y+'px';sig.innerHTML=`<svg viewBox="0 0 100 67"><ellipse cx="50" cy="33.5" rx="43" ry="27" fill="none" stroke="${tiers[tier][2]}" stroke-width="1"/><path d="M50 5L88 47H12ZM50 62L88 20H12Z" fill="none" stroke="${tiers[tier][2]}" stroke-width="1.1" opacity=".7"/></svg>`;layer.append(sig);sig.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.4)'},{opacity:.95,transform:'translate(-50%,-50%) scale(1)',offset:.22},{opacity:0,transform:'translate(-50%,-50%) scale(1.8) rotate(40deg)'}],{duration:1300,fill:'both'}).onfinish=()=>sig.remove()}
  for(let i=0;i<n;i++)richParticle(x,y,i,n,i%3===0?180:0);
- if(tier>=3)for(let i=0;i<Math.floor(n*.32);i++)richParticle(x,y,i,Math.floor(n*.32),680+i%5*50);
+ if(tier>=3)for(let i=0;i<Math.floor(n*.23);i++)richParticle(x,y,i,Math.floor(n*.23),680+i%5*50);
 }
 
 const x=target.left+target.width/2,y=target.top+target.height/2;burst(x,y);const slot=document.elementFromPoint(x,y)?.closest('.mini');if(slot){const shield=slot.cloneNode(true),st=getComputedStyle(slot);shield.className='mini fxProtected';shield.style.cssText=`left:${target.left}px;top:${target.top}px;width:${target.width}px;height:${target.height}px;background:${st.backgroundColor};color:${st.color};font:${st.font};border-radius:${st.borderRadius};margin:0;padding:0`;layer.append(shield);}setTimeout(()=>layer.remove(),2400);}
