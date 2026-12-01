@@ -39,7 +39,7 @@ def move(g,p,a,d):
   pending=g['pending'][p];assert pending is not None
   t=next(t for t in g['tiles'] if t['id']==pending);insert(g,p,t,d['pos']);g['pending'][p]=None
   if g['phase']=='select':advance_select(g)
-  else:g.update(phase='placing',due=max(g['due'],time.monotonic()+.3))
+  else:g.update(phase='placing')
   return
  if a=='tile' and g['phase']=='select':
   t=next(t for t in remaining(g) if t['id']==d['id']);assert len(hand(g,p))<4 and g['pending'][p] is None
@@ -48,7 +48,7 @@ def move(g,p,a,d):
   return
  assert g['turn']==p and g['phase'] not in ('wait','over') and time.monotonic()>=g['due']
  if a=='tile':
-  assert g['phase']=='draw';t=next(t for t in remaining(g) if t['id']==d['id']);g.update(newId=t['id'],phase='placing',due=time.monotonic()+3)
+  assert g['phase']=='draw';t=next(t for t in remaining(g) if t['id']==d['id']);g.update(newId=t['id'],phase='placing',due=time.monotonic()+5)
   if t['n']==12 and not (g.get('ai') and p==1):t['owner']=-2;g['pending'][p]=t['id']
   else:insert(g,p,t)
  elif a=='guess':
@@ -68,7 +68,10 @@ def move(g,p,a,d):
 def tick(g):
  if time.monotonic()<g.get('due',0):return
  if g['phase']=='placing':
-  if not any(x is not None for x in g['pending']):g['phase']='guess'
+  for p,pending in enumerate(g['pending']):
+   if pending is not None:
+    insert(g,p,next(t for t in g['tiles'] if t['id']==pending));g['pending'][p]=None
+  g['phase']='guess'
   return
  if g['phase']=='pause':g['turn']=1-g['turn'];turn(g);return
  if not g.get('ai') or g['turn']!=1:return
