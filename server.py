@@ -9,7 +9,7 @@ def draw(g):
  return g['deck'].pop() if g['deck'] else None
 def start(g):
  g.pop('rank_before',None);g.pop('rank_after',None);g.pop('forfeit',None)
- g.update(deck=[[c,n] for c,k in enumerate(counts) for n in range(1,k+1)],discard=[],bag=[c for c,k in enumerate(counts) for _ in range(k)],tiles=[],turn=random.randrange(2),cups=[-1]*5,cup_order=[[],[]],stock=[[0]*5 for _ in range(2)],winner=-1,phase='play',exchanged=False,log='비행 시작!',ready=[],events=[],seq=0,skin=random.randrange(6),scene=random.randrange(6),round_id=secrets.token_hex(8),visual_until=0,left=[])
+ g.update(deck=[[c,n] for c,k in enumerate(counts) for n in range(1,k+1)],discard=[],bag=[c for c,k in enumerate(counts) for _ in range(k)],tiles=[],turn=random.randrange(2),cups=[-1]*5,cup_order=[[],[]],stock=[[0]*5 for _ in range(2)],winner=-1,phase='play',exchanged=False,log='비행 시작!',ready=[],events=[],seq=0,skin=random.randrange(6),scene=random.randrange(6),round_id=secrets.token_hex(8),visual_until=0,left=[],trade_owner=-1)
  random.shuffle(g['deck']);random.shuffle(g['bag']);g['hands']=[[draw(g) for _ in range(8)] for _ in range(2)]
  for i in range(4):g['tiles'].append(dict(n=i+1,high=bool(i%2),cubes=[g['bag'].pop() for _ in range(i+1)],sides=[[],[]]))
 def legal(t,s,c):return t['cubes'].count(c[0])>sum(x[0]==c[0] for x in t['sides'][s])
@@ -36,29 +36,29 @@ def move(g,p,a,d):
    v=[sum(c[1] for c in x) for x in t['sides']];w=p if v[0]==v[1] else int((v[1]>v[0])==t['high']);
    event(g,'reward',actor=w,tile=d['tile'],gems=t['cubes'][:],sums=v,sides=[x[:] for x in t['sides']])
    for c in t['cubes']:g['stock'][w][c]+=1
-   g['discard']+=t['sides'][0]+t['sides'][1];t['sides']=[[],[]];t['high']=not t['high'];t['cubes']=[g['bag'].pop() for _ in range(t['n'])] if len(g['bag'])>=t['n'] else [];g['log']=g['names'][w]+' 비행 승리!';g['phase']='claim';g['turn']=w;g['priority']=w;g['resume_turn']=1-w;g['passes']=0;auto(g,w)
+   g['discard']+=t['sides'][0]+t['sides'][1];t['sides']=[[],[]];t['high']=not t['high'];t['cubes']=[g['bag'].pop() for _ in range(t['n'])] if len(g['bag'])>=t['n'] else [];g['log']=g['names'][w]+' 비행 승리!';g['phase']='claim';g['turn']=w;g['priority']=w;g['resume_turn']=1-w;g['passes']=0;before=len(g['cup_order'][w]);auto(g,w);g['trade_owner']=w if len(g['cup_order'][w])>before else -1
   c=draw(g)
   if c:g['hands'][p].append(c)
  elif a=='exchange':
   assert g['phase']=='play' and not can(g,p) and not g['exchanged'];ids=sorted(set(d['ids']),reverse=True);assert 1<=len(ids)<=4 and all(0<=i<len(g['hands'][p]) for i in ids);event(g,'exchange',actor=p,hand=[c[:] for c in g['hands'][p]],ids=ids);g['visual_until']=time.monotonic()+8.9;g['discard'] += [g['hands'][p].pop(i) for i in ids];g['hands'][p]+=[c for _ in ids if (c:=draw(g))];g['exchanged']=True
  elif a=='pass':
   assert g['phase']=='play' and not can(g,p) and (g['exchanged'] or not g['hands'][p]);g['turn']=1-p;g['exchanged']=False
- elif a=='claim':
-  assert g['phase']=='claim';claim(g,p,d['color'],d['trade']);g['passes']=0
-  if g['phase']!='over' and p!=g['priority']:g['turn']=g['priority'];auto(g,g['turn'])
+ elif a=='gem_trade':
+  assert g['phase']=='claim' and g.get('trade_owner')==p and g['turn']==p
+  src,dst=d['source'],d['target'];assert type(src)==int and type(dst)==int and 0<=src<5 and 0<=dst<5 and src!=dst
+  assert g['stock'][p][src]>=3 and g['cups'][dst]<0
+  g['stock'][p][src]-=3;g['stock'][p][dst]+=1;event(g,'gem_trade',actor=p,source=src,target=dst)
+  g['visual_until']=time.monotonic()+1.1;auto(g,p)
  elif a=='done':
-  assert g['phase']=='claim';g['passes']+=1;g['turn']=1-p
-  if g['passes']>=2:g['phase']='play';g['turn']=g['resume_turn']
-  else:auto(g,g['turn'])
+  assert g['phase']=='claim' and g['turn']==p
+  g['phase']='play';g['turn']=g['resume_turn'];g['trade_owner']=-1
  else:raise ValueError()
+def trade_options(g,p):
+ return [(i,j) for i,n in enumerate(g['stock'][p]) if n>=3 for j,x in enumerate(g['cups']) if x<0 and i!=j]
 def skip_claim(g):
- for _ in range(2):
-  if g['phase']!='claim':return
-  p=g['turn'];auto(g,p)
-  if g['phase']!='claim':return
-  available=sum(n//3 for i,n in enumerate(g['stock'][p]) if g['cups'][i]>=0)
-  if any(x<0 and targets[c]-g['stock'][p][c]<=available for c,x in enumerate(g['cups'])):return
-  move(g,p,'done',{})
+ if g['phase']!='claim':return
+ p=g['turn']
+ if g.get('trade_owner')!=p or not trade_options(g,p):move(g,p,'done',{})
 def evaluate(g,t,side,c,strength):
  level={'easy':0,'normal':1,'hard':2,'expert':3,'master':4}.get(g['ai'],1)
  if level<2:return strength+random.random()*3
@@ -77,14 +77,11 @@ def bot(g):
  for _ in range(12):
   if g['phase'] not in ('play','claim') or g['turn']!=1:return
   if g['phase']=='claim':
-   for c in range(5):
-    if g['cups'][c]>=0:continue
-    need=max(0,targets[c]-g['stock'][1][c]);trade=[0]*5
-    for i in range(5):
-     if g['cups'][i]>=0:trade[i]=min(need,g['stock'][1][i]//3);need-=trade[i]
-    if not need:move(g,1,'claim',{'color':c,'trade':trade});break
-   else:move(g,1,'done',{})
-   continue
+   options=trade_options(g,1)
+   if options:
+    src,dst=max(options,key=lambda ij:(g['cups'][ij[0]]>=0, -(targets[ij[1]]-g['stock'][1][ij[1]]),g['stock'][1][ij[0]]))
+    move(g,1,'gem_trade',{'source':src,'target':dst});return
+   move(g,1,'done',{});continue
   opts=[]
   for i,t in enumerate(g['tiles']):
    for side in range(2):
