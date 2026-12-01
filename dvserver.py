@@ -18,7 +18,7 @@ def advance_select(g):
 def remaining(g):return [t for t in g['tiles'] if t['owner']==-1]
 def start(g):
  g.update(tiles=[dict(id=i,n=i%13,c=i//13,owner=-1,open=False) for i in range(26)],phase='select',turn=0,newId=None,log=[],combo=0,round_id=secrets.token_hex(16),winner=-1,due=time.monotonic()+1,emotes=[],seq=0)
- g['orders']=[[],[]];g['pending']=[None,None]
+ g['orders']=[[],[]];g['pending']=[None,None];g['rematch']=[]
  random.shuffle(g['tiles'])
  for i,t in enumerate(g['tiles']):t['id']=i
  if g.get('ai'): 
@@ -29,6 +29,12 @@ def turn(g):
 def finish(g,p):
  g.update(phase='over',winner=p);ranks.award(g)
 def move(g,p,a,d):
+ if a=='rematch':
+  assert g['phase']=='over'
+  if p not in g['rematch']:g['rematch'].append(p)
+  if g.get('ai') or len(g['rematch'])==2:
+   g['promotion']=0;g['profiles']=[ranks.profile(k) for k in g['accounts']];start(g)
+  return
  if a=='emote':
   i=d['emote'];assert type(i)==int and 0<=i<10
   now=time.monotonic();last=g.setdefault('emote_at',[-100,-100]);assert now-last[p]>=3;last[p]=now;g['seq']+=1;g['emotes']=(g['emotes']+[dict(id=g['seq'],actor=p,emote=i)])[-10:];return
@@ -105,7 +111,8 @@ def api(d):
  if g['phase']!='wait':tick(g)
  out={k:g[k] for k in ('phase','names','profiles')};out['me']=p
  if g['phase']!='wait':
-  out.update({k:g[k] for k in ('turn','newId','log','combo','winner','emotes')});out['pending']=g['pending'][p];out['tiles']=[dict(t,owner=-2 if t['owner']==-2 else t['owner'],n=t['n'] if t['owner']==p or t['open'] else None) for t in g['tiles']];out['order']=[[t['id'] for t in hand(g,k)] for k in (0,1)];out['ready']=time.monotonic()>=g['due'];
+  out.update({k:g[k] for k in ('turn','newId','log','combo','winner','emotes')});out['pending']=g['pending'][p];out['round_id']=g['round_id'];out['rematch']=g['rematch'][:];out['tiles']=[dict(t,owner=-2 if t['owner']==-2 else t['owner'],n=t['n'] if t['owner']==p or t['open'] else None) for t in g['tiles']];out['order']=[[t['id'] for t in hand(g,k)] for k in (0,1)];out['ready']=time.monotonic()>=g['due'];
+  if g['phase']=='placing':out['placement_ms']=max(0,round((g['due']-time.monotonic())*1000))
   if g['phase']=='placing' and p!=g['turn']:
    out['order'][g['turn']]=[i for i in out['order'][g['turn']] if i!=g['newId']]
    out['tiles']=[dict(t,owner=-2) if t['id']==g['newId'] else t for t in out['tiles']]

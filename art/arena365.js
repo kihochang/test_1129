@@ -29,7 +29,7 @@ function resize(w){const a=w.el.clientWidth,b=w.el.clientHeight;if(!a||!b)return
  if(w.width!==a||w.height!==b){w.width=a;w.height=b;w.renderer.setSize(a,b,false);w.cam.left=-2.85;w.cam.right=2.85;w.cam.top=2.85*b/a;w.cam.bottom=-w.cam.top;w.cam.updateProjectionMatrix();}
  return true;
 }
-function frame(now){raf=0;if(!worlds.size)return;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!reduced)t+=Math.min(.05,(now-(last||now))/1000);last=now;
+function frame(now){raf=0;if(!worlds.size||document.hidden)return;if(now-last<32){raf=requestAnimationFrame(frame);return;}const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!reduced)t+=Math.min(.05,(now-(last||now))/1000);last=now;
  if(!document.hidden)for(const w of worlds.values()){
  if(!resize(w))continue;const a=35*Math.PI/180;w.cam.position.set(0,8*Math.sin(a),8*Math.cos(a));w.cam.lookAt(0,.35,0);
  w.clouds.forEach((c,j)=>c.position.x=((t*.23+j*1.8)%6)-3);w.flowers.forEach((f,j)=>f.rotation.z=.12*Math.sin(t*2+j));
@@ -44,10 +44,10 @@ function frame(now){raf=0;if(!worlds.size)return;const reduced=matchMedia('(pref
 function sync(){if(failed)return;const live=new Set();try{
  for(const land of document.querySelectorAll('body.purin.ingame .board8 .land[data-gems365]')){
  const i=Number(land.closest('[data-tile]').dataset.tile);const rewards=JSON.parse(land.dataset.gems365);const k=Number(land.dataset.season365);const mountain=land.classList.contains('mount');const key=[i,k,mountain,rewards.join(',')].join(':');live.add(key);
- let w=worlds.get(key);if(!w){const el=document.createElement('div');el.className='terrain365';w=build(el,k,mountain,rewards);worlds.set(key,w);w.renderer.domElement.addEventListener('webglcontextlost',()=>{if(w.disposed||!worlds.has(key)||worlds.get(key)!==w)return;failed=true;for(const x of worlds.values())dispose(x);worlds.clear();document.querySelectorAll('.land.has3d365').forEach(x=>x.classList.remove('has3d365'));});}
+ let w=worlds.get(key);if(!w){const el=document.createElement('div');el.className='terrain365';w=build(el,k,mountain,rewards);worlds.set(key,w);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:0,transform:'scale(.91)'},{opacity:1,transform:'scale(1)'}],{duration:420,easing:'ease-out'});w.renderer.domElement.addEventListener('webglcontextlost',()=>{if(w.disposed||!worlds.has(key)||worlds.get(key)!==w)return;failed=true;for(const x of worlds.values())dispose(x);worlds.clear();document.querySelectorAll('.land.has3d365').forEach(x=>x.classList.remove('has3d365'));});}
  if(w.el.parentElement!==land)land.append(w.el);land.classList.add('has3d365');
  }
  for(const [key,w] of worlds)if(!live.has(key)){dispose(w);worlds.delete(key);}
  if(worlds.size&&!raf)raf=requestAnimationFrame(frame);
  }catch(e){console.warn('3D 경기장 대신 기존 배경을 사용합니다.',e);failed=true;for(const w of worlds.values())dispose(w);worlds.clear();document.querySelectorAll('.land.has3d365').forEach(x=>x.classList.remove('has3d365'));}}
-window.syncArena365=sync;sync();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;}else if(worlds.size&&!raf){last=0;raf=requestAnimationFrame(frame);}});window.syncArena365=sync;sync();
