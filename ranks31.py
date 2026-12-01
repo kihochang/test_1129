@@ -34,13 +34,16 @@ def account(token):
     with db() as c:execute(c,'INSERT INTO profiles(id,points,passed,preferred) VALUES (?,0,0,0) ON CONFLICT DO NOTHING',(key,))
     return key
 BOT_TIERS={'easy':0,'normal':2,'hard':3,'expert':4,'master':6}
-def profile(key, difficulty=None):
+def profile(key, difficulty=None, conn=None):
     if key is None:
         t=BOT_TIERS.get(difficulty,0)
         return dict(ai=0,versus=0,wins=0,tier=t,effect=t,points=THRESHOLDS[t],mission=0,losses=0,bot=True,passed=t)
-    with db() as c:
-        ai,versus,effect,points,tier,mission,losses,passed,progress,preferred=execute(c,'SELECT ai,versus,effect,points,tier,mission,losses,passed,progress,preferred FROM profiles WHERE id=?',(key,)).fetchone()
+    if conn is None:
+        with db() as c:return profile(key,difficulty,c)
+    ai,versus,effect,points,tier,mission,losses,passed,progress,preferred=execute(conn,'SELECT ai,versus,effect,points,tier,mission,losses,passed,progress,preferred FROM profiles WHERE id=?',(key,)).fetchone()
     return dict(ai=ai,versus=versus,wins=ai+versus,tier=tier,effect=min(effect,tier),points=points,mission=progress if tier==passed else 0,losses=losses,passed=passed,progress=progress,preferred=preferred)
+def profiles(keys,difficulty=None):
+    with db() as c:return [profile(key,difficulty,c) for key in keys]
 def eligible(p,target,difficulty):
     return type(target) is int and 1<=target<=7 and target==p['tier']+1 and target>p['passed'] and p['points']>=THRESHOLDS[target] and difficulty==MISSIONS[target]
 def select(key,effect):

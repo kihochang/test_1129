@@ -8,7 +8,7 @@ def draw(g):
  if not g['deck']: g['deck'],g['discard']=g['discard'],[];random.shuffle(g['deck'])
  return g['deck'].pop() if g['deck'] else None
 def start(g):
- g.pop('rank_before',None);g.pop('rank_after',None);g.pop('forfeit',None)
+ g.pop('rank_before',None);g.pop('rank_after',None);g.pop('forfeit',None);g.pop('draw_reason',None)
  g.update(deck=[[c,n] for c,k in enumerate(counts) for n in range(1,k+1)],discard=[],bag=[c for c,k in enumerate(counts) for _ in range(k)],tiles=[],turn=random.randrange(2),cups=[-1]*5,cup_order=[[],[]],stock=[[0]*5 for _ in range(2)],winner=-1,phase='play',exchanged=False,log='비행 시작!',ready=[],events=[],seq=0,skin=random.randrange(6),scene=random.randrange(6),round_id=secrets.token_hex(8),visual_until=0,left=[],trade_owner=-1)
  random.shuffle(g['deck']);random.shuffle(g['bag']);g['hands']=[[draw(g) for _ in range(8)] for _ in range(2)]
  for i in range(4):g['tiles'].append(dict(n=i+1,high=bool(i%2),cubes=[g['bag'].pop() for _ in range(i+1)],sides=[[],[]]))
@@ -31,34 +31,53 @@ def event(g,kind,**data):
  g['seq']+=1;g['events'].append(dict(id=g['seq'],kind=kind,**data));g['events']=g['events'][-30:]
 def move(g,p,a,d):
  if a=='play':
-  assert g['phase']=='play';t=g['tiles'][d['tile']];s=d['side'];assert s in (0,1);c=g['hands'][p][d['card']];assert legal(t,s,c);g['hands'][p].remove(c);t['sides'][s].append(c);g['log']=g['names'][p]+' 카드 배치';g['turn']=1-p;g['exchanged']=False;event(g,'play',actor=p,tile=d['tile'],side=s,card=c,effect=ranks31.profile(g['accounts'][p],g.get('ai'))['effect'])
+  assert g['phase']=='play';assert type(d['tile']) is int and 0<=d['tile']<len(g['tiles']);assert type(d['card']) is int and 0<=d['card']<len(g['hands'][p]);t=g['tiles'][d['tile']];s=d['side'];assert type(s) is int and s in (0,1);c=g['hands'][p][d['card']];assert legal(t,s,c);g['hands'][p].remove(c);t['sides'][s].append(c);g['log']=g['names'][p]+' 카드 배치';g['turn']=1-p;g['exchanged']=False;event(g,'play',actor=p,tile=d['tile'],side=s,card=c,effect=ranks31.profile(g['accounts'][p],g.get('ai'))['effect'])
   if all(len(x)==t['n'] for x in t['sides']):
    v=[sum(c[1] for c in x) for x in t['sides']];w=p if v[0]==v[1] else int((v[1]>v[0])==t['high']);
    event(g,'reward',actor=w,tile=d['tile'],gems=t['cubes'][:],sums=v,sides=[x[:] for x in t['sides']])
    for c in t['cubes']:g['stock'][w][c]+=1
-   g['discard']+=t['sides'][0]+t['sides'][1];t['sides']=[[],[]];t['high']=not t['high'];t['cubes']=[g['bag'].pop() for _ in range(t['n'])] if len(g['bag'])>=t['n'] else [];g['log']=g['names'][w]+' 비행 승리!';g['phase']='claim';g['turn']=w;g['priority']=w;g['resume_turn']=1-w;g['passes']=0;before=len(g['cup_order'][w]);auto(g,w);g['trade_owner']=w if len(g['cup_order'][w])>before else -1
+   g['discard']+=t['sides'][0]+t['sides'][1];t['sides']=[[],[]];t['high']=not t['high'];t['cubes']=[g['bag'].pop() for _ in range(t['n'])] if len(g['bag'])>=t['n'] else [];g['log']=g['names'][w]+' 비행 승리!';g['phase']='claim';g['turn']=w;g['priority']=w;g['resume_turn']=1-w;g['passes']=0;g['trade_owner']=w;auto(g,w)
   c=draw(g)
   if c:g['hands'][p].append(c)
  elif a=='exchange':
-  assert g['phase']=='play' and not can(g,p) and not g['exchanged'];ids=sorted(set(d['ids']),reverse=True);assert 1<=len(ids)<=4 and all(0<=i<len(g['hands'][p]) for i in ids);event(g,'exchange',actor=p,hand=[c[:] for c in g['hands'][p]],ids=ids);g['visual_until']=time.monotonic()+8.9;g['discard'] += [g['hands'][p].pop(i) for i in ids];g['hands'][p]+=[c for _ in ids if (c:=draw(g))];g['exchanged']=True
+  assert g['phase']=='play' and not can(g,p) and not g['exchanged'];assert isinstance(d['ids'],list) and all(type(i) is int for i in d['ids']);ids=sorted(set(d['ids']),reverse=True);assert 1<=len(ids)<=4 and all(0<=i<len(g['hands'][p]) for i in ids);event(g,'exchange',actor=p,hand=[c[:] for c in g['hands'][p]],ids=ids);g['visual_until']=time.monotonic()+8.9;g['discard'] += [g['hands'][p].pop(i) for i in ids];g['hands'][p]+=[c for _ in ids if (c:=draw(g))];g['exchanged']=True
  elif a=='pass':
-  assert g['phase']=='play' and not can(g,p) and (g['exchanged'] or not g['hands'][p]);g['turn']=1-p;g['exchanged']=False
+  assert g['phase']=='play' and not can(g,p) and (g['exchanged'] or not g['hands'][p]);g['turn']=1-p;g['exchanged']=False;event(g,'pass',actor=p)
  elif a=='gem_trade':
   assert g['phase']=='claim' and g.get('trade_owner')==p and g['turn']==p
-  src,dst=d['source'],d['target'];assert type(src)==int and type(dst)==int and 0<=src<5 and 0<=dst<5 and src!=dst
-  assert g['stock'][p][src]>=3 and g['cups'][dst]<0
-  g['stock'][p][src]-=3;g['stock'][p][dst]+=1;event(g,'gem_trade',actor=p,source=src,target=dst)
-  g['visual_until']=time.monotonic()+1.1;auto(g,p)
+  dst=d['target'];trade=d['trade'];assert type(dst)==int and 0<=dst<5 and isinstance(trade,list) and len(trade)==5
+  assert all(type(n)==int and n>=0 for n in trade) and sum(trade)>0
+  assert g['cups'][dst]<0 and sum(trade)==max(0,targets[dst]-g['stock'][p][dst])
+  assert all(not n or (g['cups'][i]>=0 and g['stock'][p][i]>=3*n) for i,n in enumerate(trade))
+  event(g,'gem_trade',actor=p,trade=trade[:],source=next(i for i,n in enumerate(trade) if n),target=dst)
+  claim(g,p,dst,trade);g['visual_until']=max(g.get('visual_until',0),time.monotonic()+3.5)
+  if g['phase']=='claim':
+   g['passes']=0
+   if p!=g['priority']:g['turn']=g['trade_owner']=g['priority']
  elif a=='done':
   assert g['phase']=='claim' and g['turn']==p
-  g['phase']='play';g['turn']=g['resume_turn'];g['trade_owner']=-1
+  event(g,'claim_pass',actor=p);g['passes']=g.get('passes',0)+1
+  if g['passes']>=2:
+   g['phase']='play';g['turn']=g['resume_turn'];g['trade_owner']=-1
+  else:g['turn']=g['trade_owner']=1-p
  else:raise ValueError()
 def trade_options(g,p):
- return [(i,j) for i,n in enumerate(g['stock'][p]) if n>=3 for j,x in enumerate(g['cups']) if x<0 and i!=j]
+ stock=g['stock'][p];available=[n//3 if g['cups'][i]>=0 else 0 for i,n in enumerate(stock)]
+ return [j for j,x in enumerate(g['cups']) if x<0 and 0<targets[j]-stock[j]<=sum(available)]
+def trade_plan(g,p,dst):
+ need=targets[dst]-g['stock'][p][dst];plan=[0]*5
+ for i,n in enumerate(g['stock'][p]):
+  if g['cups'][i]>=0:plan[i]=min(need,n//3);need-=plan[i]
+ assert need==0
+ return plan
 def skip_claim(g):
- if g['phase']!='claim':return
- p=g['turn']
- if g.get('trade_owner')!=p or not trade_options(g,p):move(g,p,'done',{})
+ while g['phase']=='claim':
+  p=g['turn']
+  if trade_options(g,p):return
+  move(g,p,'done',{})
+ if g['phase']=='play' and not any(t['cubes'] for t in g['tiles']):
+  # Defensive terminal state; a valid original game should already have three cups.
+  g['phase']='over';g['winner']=-1;g['draw_reason']='남은 경기장이 없어요.'
 def evaluate(g,t,side,c,strength):
  level={'easy':0,'normal':1,'hard':2,'expert':3,'master':4}.get(g['ai'],1)
  if level<2:return strength+random.random()*3
@@ -79,8 +98,7 @@ def bot(g):
   if g['phase']=='claim':
    options=trade_options(g,1)
    if options:
-    src,dst=max(options,key=lambda ij:(g['cups'][ij[0]]>=0, -(targets[ij[1]]-g['stock'][1][ij[1]]),g['stock'][1][ij[0]]))
-    move(g,1,'gem_trade',{'source':src,'target':dst});return
+    dst=min(options,key=lambda j:(targets[j]-g['stock'][1][j],targets[j]));move(g,1,'gem_trade',{'trade':trade_plan(g,1,dst),'target':dst});return
    move(g,1,'done',{});continue
   opts=[]
   for i,t in enumerate(g['tiles']):
@@ -147,20 +165,28 @@ class H(SimpleHTTPRequestHandler):
   try:
    d=json.loads(self.rfile.read(int(self.headers['Content-Length'])));a=d['action']
    with lock:
+    now=time.monotonic()
+    for code,r in list(rooms.items()):
+     if now-r.get('last_seen',now)>86400:del rooms[code]
     if a.startswith("dv_"):out=dvserver.api(d)
-    elif a=='test_rank':out=ranks31.test_rank(d.get('account'),d.get('pin'),d.get('delta'))
+    elif a=='test_rank':
+     key=ranks31.account(d.get('account'));assert not any(key in r['accounts'] and r['phase'] in ('play','claim') for r in rooms.values());out=ranks31.test_rank(d.get('account'),d.get('pin'),d.get('delta'))
     elif a in ('profile','effect'):
      account=ranks31.account(d.get('account'));out=ranks31.profile(account) if a=='profile' else ranks31.select(account,d.get('effect'))
     elif a in ('create','solo'):
-     code=str(random.randrange(100000,1000000));
+     key=ranks31.account(d.get('account'));assert not any(key in r['accounts'] and r['phase'] in ('wait','play','claim') for r in rooms.values());code=str(random.randrange(100000,1000000));
      while code in rooms:code=str(random.randrange(100000,1000000))
-     token=secrets.token_hex(16);rooms[code]={'names':[str(d['name'])[:20]],'tokens':[token],'phase':'wait','accounts':[ranks31.account(d.get('account'))]};out={'code':code,'token':token}
+     if a=='solo':
+      difficulty=d.get('difficulty','normal');promotion=d.get('promotion',0);assert difficulty in ranks31.MISSIONS[1:] and type(promotion) is int;assert not promotion or ranks31.eligible(ranks31.profile(key),promotion,difficulty)
+     token=secrets.token_hex(16);rooms[code]={'names':[str(d['name'])[:20]],'tokens':[token],'phase':'wait','accounts':[key],'last_seen':now};out={'code':code,'token':token}
      if a=='solo':
       g=rooms[code];g['ai']=d.get('difficulty','normal');g['promotion']=d.get('promotion',0);assert g['ai'] in ranks31.MISSIONS[1:];assert type(g['promotion']) is int;assert not g['promotion'] or ranks31.eligible(ranks31.profile(g['accounts'][0]),g['promotion'],g['ai']);g['names'].append('구름이 AI');g['accounts'].append(None);g['tokens'].append(secrets.token_hex(16));start(g);g['ai_due']=time.monotonic()+1.2
     elif a=='join':
-     code=d['code'];g=rooms[code];assert len(g['names'])==1;account=ranks31.account(d.get('account'));assert account!=g['accounts'][0];g['accounts'].append(account);token=secrets.token_hex(16);g['names'].append(str(d['name'])[:20]);g['tokens'].append(token);start(g);out={'code':code,'token':token}
+     code=d['code'];g=rooms[code];assert len(g['names'])==1;g['last_seen']=now;account=ranks31.account(d.get('account'));assert account!=g['accounts'][0];assert not any(account in r['accounts'] and r['phase'] in ('wait','play','claim') for r in rooms.values());g['accounts'].append(account);token=secrets.token_hex(16);g['names'].append(str(d['name'])[:20]);g['tokens'].append(token);start(g);out={'code':code,'token':token}
     else:
-     g=rooms[d['code']];p=g['tokens'].index(d['token']);out={'me':p}
+     g=rooms.get(d['code']);
+     if g is None or d.get('token') not in g['tokens']:raise LookupError('room')
+     g['last_seen']=now;p=g['tokens'].index(d['token']);out={'me':p}
      if a=='rematch':
       assert g['phase']=='over' and not g.get('left');g['ready']=list(set(g['ready']+[p]));
       if g.get('ai') or len(g['ready'])==2:
@@ -177,18 +203,21 @@ class H(SimpleHTTPRequestHandler):
       now=time.monotonic();last=g.setdefault('emote_at',[-100,-100]);assert now-last[p]>=3;last[p]=now;event(g,'emote',actor=p,emote=d['emote'])
      elif a!='state':
       assert g['phase'] not in ('wait','over') and g['turn']==p and time.monotonic()>=g.get('visual_until',0)
+      if 'expected_seq' in d:assert d['expected_seq']==g['seq'] and d.get('round_id')==g['round_id']
       move(g,p,a,d)
      skip_claim(g)
      if g.get('ai') and g.get('turn')==1 and g['phase'] in ('play','claim'):
       if a!='state':g['ai_due']=time.monotonic()+1.2
       elif time.monotonic()>=max(g.get('ai_due',0),g.get('visual_until',0)):bot(g);skip_claim(g);g['ai_due']=time.monotonic()+1.2
-     if g['phase']=='over':ranks31.award(g)
-     out['profiles']=[ranks31.profile(x,g.get('ai')) for x in g['accounts']]
-     out.update({k:v for k,v in g.items() if k not in ('tokens','deck','discard','bag','hands','ai_due','visual_until','emote_at','accounts')});
+     if g['phase']=='over' and g['winner']>=0 and 'rank_after' not in g:ranks31.award(g)
+     out['profiles']=ranks31.profiles(g['accounts'],g.get('ai'))
+     out.update({k:v for k,v in g.items() if k not in ('tokens','deck','discard','bag','hands','ai_due','visual_until','emote_at','accounts','last_seen')});
      out['visual_ms']=max(0,round((g.get('visual_until',0)-time.monotonic())*1000))
      if 'hands' in g:out.update(hand=g['hands'][p],otherCount=len(g['hands'][1-p]),can=can(g,p),deckCount=len(g['deck']))
     payload=json.dumps(out,ensure_ascii=False).encode()
    self.send_response(200)
+  except LookupError:
+   payload=json.dumps({'error':'방 연결이 만료되었어요.','code':'ROOM_EXPIRED'}).encode();self.send_response(404)
   except Exception:
    payload=json.dumps({'error':'요청을 처리할 수 없어요. 방 번호 또는 진행 상태를 확인하세요.'}).encode();self.send_response(400)
   self.send_header('Content-Type','application/json; charset=utf-8');self.end_headers();self.wfile.write(payload)
