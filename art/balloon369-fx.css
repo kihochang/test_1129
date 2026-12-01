@@ -1,0 +1,18 @@
+#tierFxLayer{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden}
+.fxSpark{position:absolute;pointer-events:none;will-change:transform,opacity;filter:drop-shadow(0 0 3px var(--p));background:var(--p);clip-path:polygon(50% 0,60% 38%,100% 50%,60% 62%,50% 100%,40% 62%,0 50%,40% 38%);}
+.fxRing{position:absolute;border:2px solid var(--fx);border-radius:50%;box-shadow:0 0 10px var(--fx),inset 0 0 8px var(--fx2);transform:translate(-50%,-50%);will-change:transform,opacity}
+.fxWings{position:absolute;width:116px;height:84px;overflow:visible;transform:translate(-50%,-63%);filter:drop-shadow(0 0 6px var(--fx));will-change:transform,opacity}
+.fxWings{width:184px;height:132px;filter:drop-shadow(0 0 4px var(--fx)) drop-shadow(0 0 9px var(--fx));z-index:1}
+.fxWings svg{display:block;overflow:visible;width:100%;height:100%}
+.fxFireParticle{position:absolute;pointer-events:none;z-index:2;will-change:transform,opacity;transform-origin:50% 70%;border-radius:65% 35% 65% 35%;background:linear-gradient(0deg,#fff7ba 0%,#ffce42 28%,#ff722c 60%,#f92c22 95%);box-shadow:0 0 5px #ffab39;}
+.fxShard{position:absolute;pointer-events:none;clip-path:polygon(50% 0,100% 32%,75% 85%,50% 100%,0 42%);background:linear-gradient(130deg,#fff 0%,var(--p) 35%,#eaffff 50%,var(--p) 75%);filter:drop-shadow(0 0 4px var(--p));z-index:2}
+.fxRay{position:absolute;width:3px;border-radius:50%;transform-origin:50% 100%;background:linear-gradient(0deg,transparent,var(--p),#fff);box-shadow:0 0 5px var(--p);z-index:2}
+.fxSigil{position:absolute;width:100px;height:67px;transform:translate(-50%,-50%);border:1px solid var(--fx2);border-radius:50%;box-shadow:0 0 8px var(--fx),inset 0 0 8px var(--fx);pointer-events:none;z-index:0}
+.fxSigil svg{width:100%;height:100%}
+.fxProtected{position:absolute;z-index:15;pointer-events:none;display:grid;place-items:center;line-height:1;box-shadow:0 0 7px var(--fx)!important}
+.fxSpark{z-index:2}
+.fxFacet,.fxRune,.fxCelestial{position:absolute;pointer-events:none;z-index:2;will-change:transform,opacity;filter:drop-shadow(0 0 3px var(--p)) drop-shadow(0 0 2px #fff)}
+.fxFacet{clip-path:polygon(50% 0,100% 31%,70% 85%,50% 100%,0 38%);background:linear-gradient(115deg,#fff 0% 24%,#95eaff 25% 48%,#167ecf 49% 66%,#edffff 67% 83%,#31baff 84%)}
+.fxRune{color:#f7e3ff;filter:drop-shadow(0 0 3px #ab43f5) drop-shadow(0 0 4px #b65cff)}
+.fxRune svg{width:100%;height:100%}
+.fxCelestial{background:linear-gradient(135deg,#fff 15%,var(--p) 58%,#ffed9c);clip-path:polygon(50% 0,62% 35%,100% 50%,62% 65%,50% 100%,38% 65%,0 50%,38% 35%)}.signatureImpact{position:absolute;width:180px;height:110px;z-index:0;pointer-events:none;filter:drop-shadow(0 0 5px var(--p));will-change:transform,opacity}.signatureImpact svg{width:100%;height:100%;overflow:visible}

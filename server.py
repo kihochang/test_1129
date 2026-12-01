@@ -8,6 +8,7 @@ def draw(g):
  if not g['deck']: g['deck'],g['discard']=g['discard'],[];random.shuffle(g['deck'])
  return g['deck'].pop() if g['deck'] else None
 def start(g):
+ g.pop('rank_before',None);g.pop('rank_after',None);g.pop('forfeit',None)
  g.update(deck=[[c,n] for c,k in enumerate(counts) for n in range(1,k+1)],discard=[],bag=[c for c,k in enumerate(counts) for _ in range(k)],tiles=[],turn=random.randrange(2),cups=[-1]*5,stock=[[0]*5 for _ in range(2)],winner=-1,phase='play',exchanged=False,log='비행 시작!',ready=[],events=[],seq=0,skin=random.randrange(6),scene=random.randrange(6),round_id=secrets.token_hex(8),visual_until=0,left=[])
  random.shuffle(g['deck']);random.shuffle(g['bag']);g['hands']=[[draw(g) for _ in range(8)] for _ in range(2)]
  for i in range(4):g['tiles'].append(dict(n=i+1,high=bool(i%2),cubes=[g['bag'].pop() for _ in range(i+1)],sides=[[],[]]))
@@ -30,7 +31,7 @@ def event(g,kind,**data):
  g['seq']+=1;g['events'].append(dict(id=g['seq'],kind=kind,**data));g['events']=g['events'][-30:]
 def move(g,p,a,d):
  if a=='play':
-  assert g['phase']=='play';t=g['tiles'][d['tile']];s=d['side'];assert s in (0,1);c=g['hands'][p][d['card']];assert legal(t,s,c);g['hands'][p].remove(c);t['sides'][s].append(c);g['log']=g['names'][p]+' 카드 배치';g['turn']=1-p;g['exchanged']=False;event(g,'play',actor=p,tile=d['tile'],side=s,card=c,effect=ranks31.profile(g['accounts'][p])['effect'])
+  assert g['phase']=='play';t=g['tiles'][d['tile']];s=d['side'];assert s in (0,1);c=g['hands'][p][d['card']];assert legal(t,s,c);g['hands'][p].remove(c);t['sides'][s].append(c);g['log']=g['names'][p]+' 카드 배치';g['turn']=1-p;g['exchanged']=False;event(g,'play',actor=p,tile=d['tile'],side=s,card=c,effect=ranks31.profile(g['accounts'][p],g.get('ai'))['effect'])
   if all(len(x)==t['n'] for x in t['sides']):
    v=[sum(c[1] for c in x) for x in t['sides']];w=p if v[0]==v[1] else int((v[1]>v[0])==t['high']);
    event(g,'reward',actor=w,tile=d['tile'],gems=t['cubes'][:],sums=v,sides=[x[:] for x in t['sides']])
@@ -158,16 +159,22 @@ class H(SimpleHTTPRequestHandler):
      while code in rooms:code=str(random.randrange(100000,1000000))
      token=secrets.token_hex(16);rooms[code]={'names':[str(d['name'])[:20]],'tokens':[token],'phase':'wait','accounts':[ranks31.account(d.get('account'))]};out={'code':code,'token':token}
      if a=='solo':
-      g=rooms[code];g['ai']=d.get('difficulty','normal');g['promotion']=d.get('promotion',0);assert g['ai'] in ranks31.MISSIONS[1:];g['names'].append('구름이 AI');g['accounts'].append(None);g['tokens'].append(secrets.token_hex(16));start(g);g['ai_due']=time.monotonic()+1.2
+      g=rooms[code];g['ai']=d.get('difficulty','normal');g['promotion']=d.get('promotion',0);assert g['ai'] in ranks31.MISSIONS[1:];assert type(g['promotion']) is int;assert not g['promotion'] or ranks31.eligible(ranks31.profile(g['accounts'][0]),g['promotion'],g['ai']);g['names'].append('구름이 AI');g['accounts'].append(None);g['tokens'].append(secrets.token_hex(16));start(g);g['ai_due']=time.monotonic()+1.2
     elif a=='join':
      code=d['code'];g=rooms[code];assert len(g['names'])==1;account=ranks31.account(d.get('account'));assert account!=g['accounts'][0];g['accounts'].append(account);token=secrets.token_hex(16);g['names'].append(str(d['name'])[:20]);g['tokens'].append(token);start(g);out={'code':code,'token':token}
     else:
      g=rooms[d['code']];p=g['tokens'].index(d['token']);out={'me':p}
      if a=='rematch':
       assert g['phase']=='over' and not g.get('left');g['ready']=list(set(g['ready']+[p]));
-      if g.get('ai') or len(g['ready'])==2:start(g)
+      if g.get('ai') or len(g['ready'])==2:
+       if g.get('promotion') and not ranks31.eligible(ranks31.profile(g['accounts'][0]),g['promotion'],g['ai']):g['promotion']=0
+       start(g)
      elif a=='leave':
-      assert g['phase']=='over';g['left']=list(set(g.get('left',[])+[p]));g['ready']=[]
+      if g['phase']=='wait':
+       del rooms[d['code']];g['phase']='closed'
+      elif g['phase'] in ('play','claim'):
+       g['winner']=1-p;g['phase']='over';g['forfeit']=p
+      g['left']=list(set(g.get('left',[])+[p]));g['ready']=[]
      elif a=='emote':
       assert g['phase'] not in ('wait','over') and type(d['emote']) is int and 0<=d['emote']<10
       now=time.monotonic();last=g.setdefault('emote_at',[-100,-100]);assert now-last[p]>=3;last[p]=now;event(g,'emote',actor=p,emote=d['emote'])
@@ -179,7 +186,7 @@ class H(SimpleHTTPRequestHandler):
       if a!='state':g['ai_due']=time.monotonic()+1.2
       elif time.monotonic()>=max(g.get('ai_due',0),g.get('visual_until',0)):bot(g);skip_claim(g);g['ai_due']=time.monotonic()+1.2
      if g['phase']=='over':ranks31.award(g)
-     out['profiles']=[ranks31.profile(x) for x in g['accounts']]
+     out['profiles']=[ranks31.profile(x,g.get('ai')) for x in g['accounts']]
      out.update({k:v for k,v in g.items() if k not in ('tokens','deck','discard','bag','hands','ai_due','visual_until','emote_at','accounts')});
      out['visual_ms']=max(0,round((g.get('visual_until',0)-time.monotonic())*1000))
      if 'hands' in g:out.update(hand=g['hands'][p],otherCount=len(g['hands'][1-p]),can=can(g,p),deckCount=len(g['deck']))
