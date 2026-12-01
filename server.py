@@ -8,8 +8,8 @@ def draw(g):
  if not g['deck']: g['deck'],g['discard']=g['discard'],[];random.shuffle(g['deck'])
  return g['deck'].pop() if g['deck'] else None
 def start(g):
- g.pop('rank_before',None);g.pop('rank_after',None);g.pop('forfeit',None);g.pop('draw_reason',None)
- g.update(deck=[[c,n] for c,k in enumerate(counts) for n in range(1,k+1)],discard=[],bag=[c for c,k in enumerate(counts) for _ in range(k)],tiles=[],turn=random.randrange(2),cups=[-1]*5,cup_order=[[],[]],stock=[[0]*5 for _ in range(2)],winner=-1,phase='play',exchanged=False,log='비행 시작!',ready=[],events=[],seq=0,skin=random.randrange(6),scene=random.randrange(6),round_id=secrets.token_hex(8),visual_until=0,left=[],trade_owner=-1)
+ g.pop('profile_cache374',None);g.pop('rank_before',None);g.pop('rank_after',None);g.pop('forfeit',None);g.pop('draw_reason',None)
+ g.update(deck=[[c,n] for c,k in enumerate(counts) for n in range(1,k+1)],discard=[],bag=[c for c,k in enumerate(counts) for _ in range(k)],tiles=[],turn=random.randrange(2),cups=[-1]*5,cup_order=[[],[]],stock=[[0]*5 for _ in range(2)],winner=-1,phase='play',exchanged=False,log='비행 시작!',ready=[],events=[],seq=0,skin=random.randrange(6),scene=random.randrange(6),round_id=secrets.token_hex(8),visual_until=0,reaction374=[],reaction_seq374=0,reaction_at374=[-100,-100],left=[],trade_owner=-1)
  random.shuffle(g['deck']);random.shuffle(g['bag']);g['hands']=[[draw(g) for _ in range(8)] for _ in range(2)]
  for i in range(4):g['tiles'].append(dict(n=i+1,high=bool(i%2),cubes=[g['bag'].pop() for _ in range(i+1)],sides=[[],[]]))
 def legal(t,s,c):return t['cubes'].count(c[0])>sum(x[0]==c[0] for x in t['sides'][s])
@@ -187,6 +187,9 @@ class H(SimpleHTTPRequestHandler):
      g=rooms.get(d['code']);
      if g is None or d.get('token') not in g['tokens']:raise LookupError('room')
      g['last_seen']=now;p=g['tokens'].index(d['token']);out={'me':p}
+     if a in ('reaction_send','reaction_state'):
+      from reactions374 import reaction
+      payload=json.dumps(reaction(g,p,a=='reaction_send',d),ensure_ascii=False).encode();self.send_response(200);self.send_header('Content-Type','application/json; charset=utf-8');self.end_headers();self.wfile.write(payload);return
      if a=='rematch':
       assert g['phase']=='over' and not g.get('left');g['ready']=list(set(g['ready']+[p]));
       if g.get('ai') or len(g['ready'])==2:
@@ -210,10 +213,19 @@ class H(SimpleHTTPRequestHandler):
       if a!='state':g['ai_due']=time.monotonic()+1.2
       elif time.monotonic()>=max(g.get('ai_due',0),g.get('visual_until',0)):bot(g);skip_claim(g);g['ai_due']=time.monotonic()+1.2
      if g['phase']=='over' and g['winner']>=0 and 'rank_after' not in g:ranks31.award(g)
-     out['profiles']=ranks31.profiles(g['accounts'],g.get('ai'))
-     out.update({k:v for k,v in g.items() if k not in ('tokens','deck','discard','bag','hands','ai_due','visual_until','emote_at','accounts','last_seen')});
+     cached=g.get('profile_cache374');
+     if a!='state' or not cached or now-cached[0]>6 or cached[1]!=g['phase']:
+      cached=(now,g['phase'],ranks31.profiles(g['accounts'],g.get('ai')));g['profile_cache374']=cached
+     out['profiles']=cached[2]
+     out.update({k:v for k,v in g.items() if k not in ('tokens','deck','discard','bag','hands','ai_due','visual_until','emote_at','accounts','last_seen','reaction374','reaction_seq374','reaction_at374','profile_cache374')});
      out['visual_ms']=max(0,round((g.get('visual_until',0)-time.monotonic())*1000))
      if 'hands' in g:out.update(hand=g['hands'][p],otherCount=len(g['hands'][1-p]),can=can(g,p),deckCount=len(g['deck']))
+    if a=='state' and 'round_id' in out:
+     import hashlib
+     stable={k:v for k,v in out.items() if k!='visual_ms'}
+     rev=hashlib.blake2s(json.dumps(stable,sort_keys=True,separators=(',',':')).encode(),digest_size=10).hexdigest()
+     if d.get('known_rev')==rev:out={'unchanged':True,'revision374':rev,'visual_ms':out.get('visual_ms',0)}
+     else:out['revision374']=rev
     payload=json.dumps(out,ensure_ascii=False).encode()
    self.send_response(200)
   except LookupError:

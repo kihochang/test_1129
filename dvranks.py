@@ -1,15 +1,17 @@
 import os, sqlite3, re, hashlib
 from contextlib import contextmanager
-THRESHOLDS=(0,5,10,15,20,25,30,35)
+THRESHOLDS=(0,10,20,30,40,50,60,70)
 MISSIONS=(None,"easy","normal","hard","expert","master","master","master")
-NEED=(0,1,1,1,1,1,2,3)
+NEED=(0,2,2,3,3,4,5,7)
 
 URL=os.getenv('DATABASE_URL')
 @contextmanager
 def db():
     if URL:
-        import psycopg
-        conn=psycopg.connect(URL)
+        from dbpool374 import connect
+        with connect(URL) as conn:
+            yield conn
+        return
     else:
         conn=sqlite3.connect(os.getenv('RANK_DB','ranks.sqlite3'))
     try:
@@ -22,58 +24,73 @@ def execute(c,sql,args=()):return c.execute(sql.replace('?', '%s') if URL else s
 with db() as c:
     execute(c,'CREATE TABLE IF NOT EXISTS dv_profiles (id TEXT PRIMARY KEY, ai INTEGER NOT NULL DEFAULT 0, versus INTEGER NOT NULL DEFAULT 0, effect INTEGER NOT NULL DEFAULT 0)')
     execute(c,'CREATE TABLE IF NOT EXISTS dv_wins (id TEXT PRIMARY KEY)')
-    for col,default in [('points','-1'),('tier','0'),('mission','0'),('losses','0')]:
+    for col,default in [('points','-1'),('tier','0'),('mission','0'),('losses','0'),('passed','-1'),('progress','0'),('preferred','-1')]:
         if URL: execute(c,f'ALTER TABLE dv_profiles ADD COLUMN IF NOT EXISTS {col} INTEGER NOT NULL DEFAULT {default}')
         elif col not in [r[1] for r in execute(c,'PRAGMA table_info(dv_profiles)')]: execute(c,f'ALTER TABLE dv_profiles ADD COLUMN {col} INTEGER NOT NULL DEFAULT {default}')
     execute(c,'UPDATE dv_profiles SET points=ai+versus WHERE points=-1')
+    # Legacy saves: current achieved tier is the only provable prior promotion.
+    execute(c,'UPDATE dv_profiles SET points=points*2, passed=tier, progress=mission, preferred=effect WHERE passed=-1')
 def account(token):
     if not isinstance(token,str) or not re.fullmatch('[a-f0-9]{64}',token):raise ValueError('account')
     key=hashlib.sha256(token.encode()).hexdigest()
-    with db() as c:execute(c,'INSERT INTO dv_profiles(id,points) VALUES (?,0) ON CONFLICT DO NOTHING',(key,))
+    with db() as c:execute(c,'INSERT INTO dv_profiles(id,points,passed,preferred) VALUES (?,0,0,0) ON CONFLICT DO NOTHING',(key,))
     return key
-def profile(key):
-    if key is None:return dict(ai=0,versus=0,wins=0,tier=0,effect=0,points=0,mission=0,losses=0,bot=True)
-    with db() as c:ai,versus,effect,points,tier,mission,losses=execute(c,'SELECT ai,versus,effect,points,tier,mission,losses FROM dv_profiles WHERE id=?',(key,)).fetchone()
-    return dict(ai=ai,versus=versus,wins=ai+versus,tier=tier,effect=min(effect,tier),points=points,mission=mission,losses=losses)
+BOT_TIERS={'easy':0,'normal':2,'hard':3,'expert':4,'master':6}
+def profile(key, difficulty=None, conn=None):
+    if key is None:
+        t=BOT_TIERS.get(difficulty,0)
+        return dict(ai=0,versus=0,wins=0,tier=t,effect=t,points=THRESHOLDS[t],mission=0,losses=0,bot=True,passed=t)
+    if conn is None:
+        with db() as c:return profile(key,difficulty,c)
+    ai,versus,effect,points,tier,mission,losses,passed,progress,preferred=execute(conn,'SELECT ai,versus,effect,points,tier,mission,losses,passed,progress,preferred FROM dv_profiles WHERE id=?',(key,)).fetchone()
+    return dict(ai=ai,versus=versus,wins=ai+versus,tier=tier,effect=min(effect,tier),points=points,mission=progress if tier==passed else 0,losses=losses,passed=passed,progress=progress,preferred=preferred)
+def profiles(keys,difficulty=None):
+    with db() as c:return [profile(key,difficulty,c) for key in keys]
+def eligible(p,target,difficulty):
+    return type(target) is int and 1<=target<=7 and target==p['tier']+1 and target>p['passed'] and p['points']>=THRESHOLDS[target] and difficulty==MISSIONS[target]
 def select(key,effect):
-    assert type(effect)==int and 0<=effect<=profile(key)['tier']
-    with db() as c:execute(c,'UPDATE dv_profiles SET effect=? WHERE id=?',(effect,key))
+    if type(effect)!=int or not 0<=effect<=profile(key)['tier']:raise ValueError('locked effect')
+    with db() as c:execute(c,'UPDATE dv_profiles SET effect=?,preferred=? WHERE id=?',(effect,effect,key))
     return profile(key)
 def award(g):
     with db() as c:
         result=execute(c,'INSERT INTO dv_wins(id) VALUES (?) ON CONFLICT DO NOTHING',(g['round_id'],))
         if not result.rowcount:return
+        g['rank_before']=[profile_snapshot(c,k,g.get('ai')) for k in g['accounts']]
         for i,key in enumerate(g['accounts']):
             if key is None:continue
-            ai,versus,effect,points,tier,mission,losses=execute(c,'SELECT ai,versus,effect,points,tier,mission,losses FROM dv_profiles WHERE id=?',(key,)).fetchone()
-            won=i==g['winner']; old=points
-            points=max(0,points+(1 if won else -1))
-            if won:
-                ai+=bool(g.get('ai'));versus+=not bool(g.get('ai'))
-                if tier<7 and g.get('ai')==MISSIONS[tier+1] and (old>=THRESHOLDS[tier+1] and g.get('promotion')==tier+1):
-                    mission+=1
-                if tier<7 and points>=THRESHOLDS[tier+1] and mission>=NEED[tier+1]:tier+=1;mission=0;effect=tier
+            ai,versus,effect,points,tier,losses,passed,progress,preferred=execute(c,'SELECT ai,versus,effect,points,tier,losses,passed,progress,preferred FROM dv_profiles WHERE id=?',(key,)).fetchone()
+            won=i==g['winner']; target=g.get('promotion',0)
+            if target:
+                if won and eligible(dict(tier=tier,passed=passed,points=points),target,g.get('ai')):
+                    progress+=1
+                    if progress>=NEED[target]:
+                        passed=tier=target;progress=0;preferred=target
             else:
-                losses+=1
-                while tier and points<THRESHOLDS[tier]:tier-=1;mission=0
-                effect=min(effect,tier)
-            execute(c,'UPDATE dv_profiles SET ai=?,versus=?,effect=?,points=?,tier=?,mission=?,losses=? WHERE id=?',(ai,versus,effect,points,tier,mission,losses,key))
-
-# Temporary public test controls; remove before public competitive use.
-def test_rank(token, pin, delta):
-    if type(delta) is not int or not -1001 <= delta <= 1000:raise ValueError("delta")
+                points=max(0,points+(1 if won else -1))
+                if won:ai+=bool(g.get('ai'));versus+=not bool(g.get('ai'))
+                else:losses+=1
+                tier=max(j for j in range(passed+1) if THRESHOLDS[j]<=points)
+            effect=min(max(0,preferred),tier)
+            execute(c,'UPDATE dv_profiles SET ai=?,versus=?,effect=?,points=?,tier=?,mission=?,losses=?,passed=?,progress=?,preferred=? WHERE id=?',(ai,versus,effect,points,tier,progress,losses,passed,progress,preferred,key))
+        g['rank_after']=[profile_snapshot(c,k,g.get('ai')) for k in g['accounts']]
+def profile_snapshot(c,key,difficulty):
+    if key is None:return profile(None,difficulty)
+    points,tier,effect,passed,progress=execute(c,'SELECT points,tier,effect,passed,progress FROM dv_profiles WHERE id=?',(key,)).fetchone()
+    return dict(points=points,tier=tier,effect=effect,passed=passed,progress=progress,mission=progress if tier==passed else 0)
+def test_rank(token,pin,delta):
+    # Private two-player project: restore owner-requested test controls. Set ENABLE_DV_TEST=0 to disable.
+    if os.getenv('ENABLE_DV_TEST','1')=='0':raise ValueError('disabled')
+    if type(delta) is not int or not -1001<=delta<=1000:raise ValueError('delta')
     key=account(token)
     with db() as c:
-        points,tier,mission,effect=execute(c,'SELECT points,tier,mission,effect FROM dv_profiles WHERE id=?',(key,)).fetchone()
-        if delta==-1001:
-            points,tier,mission,effect=0,0,0,0
+        points,tier,passed,progress,preferred=execute(c,'SELECT points,tier,passed,progress,preferred FROM dv_profiles WHERE id=?',(key,)).fetchone()
+        if delta==-1001:points=tier=passed=progress=preferred=0
         elif delta==0:
-            if tier>=7 or points<THRESHOLDS[tier+1]:raise ValueError('promotion locked')
-            mission+=1
-            if mission>=NEED[tier+1]:tier+=1;mission=0;effect=tier
+            if not eligible(dict(tier=tier,passed=passed,points=points),tier+1,MISSIONS[min(7,tier+1)]):raise ValueError('locked')
+            progress+=1
+            if progress>=NEED[tier+1]:tier+=1;passed=preferred=tier;progress=0
         else:
-            points=max(0,points+delta)
-            while tier and points<THRESHOLDS[tier]:tier-=1;mission=0
-            effect=min(effect,tier)
-        execute(c,'UPDATE dv_profiles SET points=?,tier=?,mission=?,effect=? WHERE id=?',(points,tier,mission,effect,key))
+            points=max(0,points+delta);tier=max(j for j in range(passed+1) if THRESHOLDS[j]<=points)
+        execute(c,'UPDATE dv_profiles SET points=?,tier=?,passed=?,mission=?,progress=?,preferred=?,effect=? WHERE id=?',(points,tier,passed,progress,progress,preferred,min(tier,preferred),key))
     return profile(key)

@@ -8,8 +8,10 @@ URL=os.getenv('DATABASE_URL')
 @contextmanager
 def db():
     if URL:
-        import psycopg
-        conn=psycopg.connect(URL)
+        from dbpool374 import connect
+        with connect(URL) as conn:
+            yield conn
+        return
     else:
         conn=sqlite3.connect(os.getenv('RANK_DB','ranks.sqlite3'))
     try:
