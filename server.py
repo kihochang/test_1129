@@ -9,7 +9,7 @@ def draw(g):
  return g['deck'].pop() if g['deck'] else None
 def start(g):
  g.pop('rank_before',None);g.pop('rank_after',None);g.pop('forfeit',None)
- g.update(deck=[[c,n] for c,k in enumerate(counts) for n in range(1,k+1)],discard=[],bag=[c for c,k in enumerate(counts) for _ in range(k)],tiles=[],turn=random.randrange(2),cups=[-1]*5,stock=[[0]*5 for _ in range(2)],winner=-1,phase='play',exchanged=False,log='비행 시작!',ready=[],events=[],seq=0,skin=random.randrange(6),scene=random.randrange(6),round_id=secrets.token_hex(8),visual_until=0,left=[])
+ g.update(deck=[[c,n] for c,k in enumerate(counts) for n in range(1,k+1)],discard=[],bag=[c for c,k in enumerate(counts) for _ in range(k)],tiles=[],turn=random.randrange(2),cups=[-1]*5,cup_order=[[],[]],stock=[[0]*5 for _ in range(2)],winner=-1,phase='play',exchanged=False,log='비행 시작!',ready=[],events=[],seq=0,skin=random.randrange(6),scene=random.randrange(6),round_id=secrets.token_hex(8),visual_until=0,left=[])
  random.shuffle(g['deck']);random.shuffle(g['bag']);g['hands']=[[draw(g) for _ in range(8)] for _ in range(2)]
  for i in range(4):g['tiles'].append(dict(n=i+1,high=bool(i%2),cubes=[g['bag'].pop() for _ in range(i+1)],sides=[[],[]]))
 def legal(t,s,c):return t['cubes'].count(c[0])>sum(x[0]==c[0] for x in t['sides'][s])
@@ -18,7 +18,7 @@ def claim(g,p,c,trade):
  a=g['stock'][p];need=max(0,targets[c]-a[c]);assert g['cups'][c]<0 and len(trade)==5 and all(type(x)==int and x>=0 for x in trade) and sum(trade)==need
  assert all(not n or (g['cups'][i]>=0 and a[i]>=3*n) for i,n in enumerate(trade))
  for i,n in enumerate(trade):a[i]-=3*n
- a[c]-=targets[c]-need;g['cups'][c]=p;event(g,'cup',actor=p,color=c)
+ a[c]-=targets[c]-need;g['cups'][c]=p;order=g.setdefault('cup_order',[[],[]]);slot=len(order[p]);order[p].append(c);event(g,'cup',actor=p,color=c,slot=slot)
  if g['cups'].count(p)>=3:g['winner']=p;g['phase']='over'
 def auto(g,p):
  for c in range(5):
