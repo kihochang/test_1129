@@ -8,7 +8,7 @@ def draw(g):
  if not g['deck']: g['deck'],g['discard']=g['discard'],[];random.shuffle(g['deck'])
  return g['deck'].pop() if g['deck'] else None
 def start(g):
- g.update(deck=[[c,n] for c,k in enumerate(counts) for n in range(1,k+1)],discard=[],bag=[c for c,k in enumerate(counts) for _ in range(k)],tiles=[],turn=random.randrange(2),cups=[-1]*5,stock=[[0]*5 for _ in range(2)],winner=-1,phase='play',exchanged=False,log='비행 시작!',ready=[],events=[],seq=0,skin=random.randrange(6),scene=random.randrange(6),round_id=secrets.token_hex(8),visual_until=0)
+ g.update(deck=[[c,n] for c,k in enumerate(counts) for n in range(1,k+1)],discard=[],bag=[c for c,k in enumerate(counts) for _ in range(k)],tiles=[],turn=random.randrange(2),cups=[-1]*5,stock=[[0]*5 for _ in range(2)],winner=-1,phase='play',exchanged=False,log='비행 시작!',ready=[],events=[],seq=0,skin=random.randrange(6),scene=random.randrange(6),round_id=secrets.token_hex(8),visual_until=0,left=[])
  random.shuffle(g['deck']);random.shuffle(g['bag']);g['hands']=[[draw(g) for _ in range(8)] for _ in range(2)]
  for i in range(4):g['tiles'].append(dict(n=i+1,high=bool(i%2),cubes=[g['bag'].pop() for _ in range(i+1)],sides=[[],[]]))
 def legal(t,s,c):return t['cubes'].count(c[0])>sum(x[0]==c[0] for x in t['sides'][s])
@@ -25,8 +25,8 @@ def auto(g,p):
   if g['winner']>=0:return
 def event(g,kind,**data):
  
- if kind=='play' and data['actor']!=data['side']:g['visual_until']=time.monotonic()+1.5
- if kind=='reward':g['visual_until']=max(time.monotonic(),g.get('visual_until',0))+4.0
+ if kind=='play':g['visual_until']=time.monotonic()+2.4
+ if kind=='reward':g['visual_until']=time.monotonic()+8.5
  g['seq']+=1;g['events'].append(dict(id=g['seq'],kind=kind,**data));g['events']=g['events'][-30:]
 def move(g,p,a,d):
  if a=='play':
@@ -39,7 +39,7 @@ def move(g,p,a,d):
   c=draw(g)
   if c:g['hands'][p].append(c)
  elif a=='exchange':
-  assert g['phase']=='play' and not can(g,p) and not g['exchanged'];ids=sorted(set(d['ids']),reverse=True);assert 1<=len(ids)<=4 and all(0<=i<len(g['hands'][p]) for i in ids);event(g,'exchange',actor=p,hand=[c[:] for c in g['hands'][p]],ids=ids);g['visual_until']=time.monotonic()+2.5;g['discard'] += [g['hands'][p].pop(i) for i in ids];g['hands'][p]+=[c for _ in ids if (c:=draw(g))];g['exchanged']=True
+  assert g['phase']=='play' and not can(g,p) and not g['exchanged'];ids=sorted(set(d['ids']),reverse=True);assert 1<=len(ids)<=4 and all(0<=i<len(g['hands'][p]) for i in ids);event(g,'exchange',actor=p,hand=[c[:] for c in g['hands'][p]],ids=ids);g['visual_until']=time.monotonic()+8.9;g['discard'] += [g['hands'][p].pop(i) for i in ids];g['hands'][p]+=[c for _ in ids if (c:=draw(g))];g['exchanged']=True
  elif a=='pass':
   assert g['phase']=='play' and not can(g,p) and (g['exchanged'] or not g['hands'][p]);g['turn']=1-p;g['exchanged']=False
  elif a=='claim':
@@ -164,8 +164,10 @@ class H(SimpleHTTPRequestHandler):
     else:
      g=rooms[d['code']];p=g['tokens'].index(d['token']);out={'me':p}
      if a=='rematch':
-      assert g['phase']=='over';g['ready']=list(set(g['ready']+[p]));
+      assert g['phase']=='over' and not g.get('left');g['ready']=list(set(g['ready']+[p]));
       if g.get('ai') or len(g['ready'])==2:start(g)
+     elif a=='leave':
+      assert g['phase']=='over';g['left']=list(set(g.get('left',[])+[p]));g['ready']=[]
      elif a=='emote':
       assert g['phase'] not in ('wait','over') and type(d['emote']) is int and 0<=d['emote']<10
       now=time.monotonic();last=g.setdefault('emote_at',[-100,-100]);assert now-last[p]>=3;last[p]=now;event(g,'emote',actor=p,emote=d['emote'])
@@ -179,6 +181,7 @@ class H(SimpleHTTPRequestHandler):
      if g['phase']=='over':ranks31.award(g)
      out['profiles']=[ranks31.profile(x) for x in g['accounts']]
      out.update({k:v for k,v in g.items() if k not in ('tokens','deck','discard','bag','hands','ai_due','visual_until','emote_at','accounts')});
+     out['visual_ms']=max(0,round((g.get('visual_until',0)-time.monotonic())*1000))
      if 'hands' in g:out.update(hand=g['hands'][p],otherCount=len(g['hands'][1-p]),can=can(g,p),deckCount=len(g['deck']))
     payload=json.dumps(out,ensure_ascii=False).encode()
    self.send_response(200)
