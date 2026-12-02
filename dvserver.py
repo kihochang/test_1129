@@ -22,7 +22,7 @@ def advance_select(g):
 def remaining(g):return [t for t in g['tiles'] if t['owner']==-1]
 def start(g):
  g.update(tiles=[dict(id=i,n=i%13,c=i//13,owner=-1,open=False) for i in range(26)],phase='select',turn=0,newId=None,log=[],combo=0,round_id=secrets.token_hex(16),winner=-1,due=time.monotonic()+1,emotes=[],seq=0)
- g['orders']=[[],[]];g['pending']=[None,None];g['initial_jokers']=[[],[]];g['rematch']=[];g['reaction374']=[];g['reaction_seq374']=0;g['reaction_at374']=[-100,-100]
+ g['scan']=None;g['orders']=[[],[]];g['pending']=[None,None];g['initial_jokers']=[[],[]];g['rematch']=[];g['reaction374']=[];g['reaction_seq374']=0;g['reaction_at374']=[-100,-100]
  random.shuffle(g['tiles'])
  for i,t in enumerate(g['tiles']):t['id']=i
  if g.get('ai'): 
@@ -31,7 +31,7 @@ def start(g):
 def turn(g):
  g.update(phase='draw' if remaining(g) else 'guess',newId=None,combo=0,due=time.monotonic()+1.5)
 def finish(g,p):
- g.update(phase='over',winner=p);ranks.award(g);g['profiles']=ranks.profiles(g['accounts'],g.get('ai'))
+ g.update(phase='over',winner=p,scan=None);ranks.award(g);g['profiles']=ranks.profiles(g['accounts'],g.get('ai'))
 def move(g,p,a,d):
  if a=='rematch':
   assert g['phase']=='over'
@@ -65,21 +65,27 @@ def move(g,p,a,d):
   if t['n']==12 and not (g.get('ai') and p==1):t['owner']=-2;g['pending'][p]=t['id']
   else:insert(g,p,t)
  elif a=='guess':
-  assert g['phase']=='guess';t=next(t for t in hand(g,1-p) if t['id']==d['id']);n=d['n'];assert not t['open'] and type(n)==int and 0<=n<=12;ok=t['n']==n;g['log'].append(dict(actor=p,c=t['c'],id=t['id'],n=n,ok=ok));g['due']=time.monotonic()+(4.8 if ok and g['combo']>=3 else 4.2)
-  if ok:
-   t['open']=True;g['combo']+=1
-   if all(x['open'] for x in hand(g,1-p)):finish(g,p)
-   else:g['phase']='continue'
-  else:
-   own=next((x for x in hand(g,p) if x['id']==g['newId'] and not x['open']),None) or next((x for x in hand(g,p) if not x['open']),None)
-   if own:own['open']=True
-   if all(x['open'] for x in hand(g,p)):finish(g,1-p)
-   else:g['phase']='pause'
+  assert g['phase']=='guess';t=next(t for t in hand(g,1-p) if t['id']==d['id']);n=d['n'];assert not t['open'] and type(n)==int and 0<=n<=12
+  # Only the committed target and actor are public. Answer and result stay private until reveal.
+  g['scan']=dict(actor=p,id=t['id'],n=n,seq=len(g['log'])+1,effect=g['profiles'][p].get('effect',0));g.update(phase='scanning',due=time.monotonic()+2.2)
  elif a=='again':assert g['phase']=='continue';g['phase']='guess'
  elif a=='end':assert g['phase']=='continue';g['turn']=1-p;turn(g)
  else:raise ValueError()
+def resolve_scan(g):
+ scan=g['scan'];p=scan['actor'];t=next(t for t in hand(g,1-p) if t['id']==scan['id']);n=scan['n'];ok=t['n']==n;g['scan']=None
+ g['log'].append(dict(actor=p,c=t['c'],id=t['id'],n=n,ok=ok,seq=scan['seq'],effect=scan['effect']));g['due']=time.monotonic()+4.9
+ if ok:
+  t['open']=True;g['combo']+=1
+  if all(x['open'] for x in hand(g,1-p)):finish(g,p)
+  else:g['phase']='continue'
+ else:
+  own=next((x for x in hand(g,p) if x['id']==g['newId'] and not x['open']),None) or next((x for x in hand(g,p) if not x['open']),None)
+  if own:own['open']=True
+  if all(x['open'] for x in hand(g,p)):finish(g,1-p)
+  else:g['phase']='pause'
 def tick(g):
  if time.monotonic()<g.get('due',0):return
+ if g['phase']=='scanning':resolve_scan(g);return
  if g['phase']=='prepare':turn(g);return
  if g['phase']=='placing':
   if any(x is not None for x in g['pending']):return
@@ -131,6 +137,8 @@ def api(d):
  out={k:g[k] for k in ('phase','names','profiles')};out['me']=p
  if g['phase']!='wait':
   out.update({k:g[k] for k in ('turn','newId','log','combo','winner','emotes')});out['pending']=g['pending'][p];out['initialHeld']=g['initial_jokers'][p][:];out['round_id']=g['round_id'];out['rematch']=g['rematch'][:];out['tiles']=[dict(t,owner=-2 if t['owner']==-2 else t['owner'],n=t['n'] if t['owner']==p or t['open'] else None) for t in g['tiles']];out['order']=[[t['id'] for t in hand(g,k)] for k in (0,1)];out['ready']=time.monotonic()>=g['due'];
+  if g['phase']=='scanning' and g['scan']:
+   out['scan']={k:g['scan'][k] for k in ('actor','id','seq','effect')}
   if g['phase'] in ('placing','prepare'):out['placement_ms']=max(0,round((g['due']-time.monotonic())*1000))
   if g['phase']=='select':
    reserved=set(g['initial_jokers'][1-p]);opponent=set(g['orders'][1-p])|reserved

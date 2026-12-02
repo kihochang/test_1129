@@ -1,0 +1,46 @@
+/* v3.7.5 only: direct image backs, adaptive no-scroll match, bounded scanning layer. */
+#dv340.dv2.dv375-play{height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;padding:0!important;box-sizing:border-box!important;inset:0 auto auto 0!important;width:100%!important}
+#dv340.dv2.dv375-play .dvwrap{height:100%!important;min-height:0!important;max-height:100%!important;padding:max(3px,env(safe-area-inset-top)) 6px max(3px,env(safe-area-inset-bottom))!important;gap:3px!important;display:flex!important;flex-direction:column!important;box-sizing:border-box!important}
+#dv340.dv375-play .dv2-top{padding-top:0!important;gap:3px!important;flex:0 0 auto!important}
+#dv340.dv375-play .dv2-top button{min-height:30px!important;padding:3px 6px!important}
+#dv340.dv2.dv375-play .dv2-board{display:grid!important;grid-template-rows:auto minmax(0,1fr) auto!important;flex:1 1 0!important;min-height:0!important;gap:4px!important;overflow:visible!important;padding:1px 1px 3px!important;justify-content:stretch!important}
+#dv340.dv375-play .dv2-handpanel{padding:3px 5px 5px!important;border-radius:15px!important;min-width:0!important}
+#dv340.dv375-play .dv2-profile{min-height:25px!important;margin-bottom:3px!important;gap:5px!important}
+#dv340.dv375-play .dv2-profile>img{height:26px!important;width:26px!important}
+#dv340.dv375-play .dv2-hand{gap:3px!important;min-height:0!important;flex-wrap:wrap!important;align-content:center!important}
+#dv340.dv2.dv375-play .dv2-hand .dvblock,#dv340.dv375-play .dv2-empty,#dv340.dv375-play .dv3-held{width:min(54px,calc((100% - 18px)/7))!important;height:clamp(34px,6.4dvh,57px)!important;min-height:0!important;min-width:0!important;flex:0 0 auto!important;font-size:clamp(15px,4.5vw,22px)!important}
+#dv340.dv375-play .dv2-hand .dvblock small{font-size:8px!important;line-height:1!important}#dv340.dv375-play .dv2-hand .dvseal{display:none!important}
+#dv340.dv2.dv375-play .dv2-stage{display:grid!important;grid-template-rows:minmax(0,1fr) auto auto!important;min-height:0!important;gap:4px!important;padding:4px 5px!important;box-sizing:border-box!important;align-items:center!important;overflow:visible!important}
+#dv340.dv2.dv375-play .dv2-character{height:100%!important;min-height:0!important;max-height:150px!important;align-self:stretch!important}
+#dv340.dv375-play .dv2-character img{max-height:100%!important;max-width:100%!important;min-height:0!important;object-fit:contain!important}
+#dv340.dv375-play .dv2-bubble{padding:4px 6px!important;gap:0!important;box-sizing:border-box!important}
+#dv340.dv375-play .dv2-bubble strong{font-size:clamp(13px,3.7vw,19px)!important;line-height:1.2!important;min-height:1.2em!important}
+#dv340.dv375-play .dv2-bubble small{font-size:9px!important}
+#dv340.dv375-play .dv2-controls{gap:3px!important;min-height:0!important}
+#dv340.dv2.dv375-play .dv2-tray{padding:4px!important;box-sizing:border-box!important}
+#dv340.dv375-play .dv2-trayhead{padding:0 2px 3px!important;font-size:10px!important}#dv340.dv375-play .dv2-trayhead b{font-size:11px!important}#dv340.dv375-play .dv2-trayhead small{padding:1px 3px!important;font-size:9px!important}
+#dv340.dv2.dv375-play .dv2-pool{gap:4px!important;padding:0!important}
+#dv340.dv2.dv375-play .dv2-pool .dvblock{width:calc((100% - 20px)/6)!important;height:clamp(27px,5.1dvh,49px)!important;font-size:clamp(14px,4vw,22px)!important;border-radius:9px!important}
+#dv340.dv375-play .dv2-version{flex:none!important;line-height:11px!important}
+#dv340.dv375-play .dv2-actions{gap:4px!important;width:100%!important;display:flex!important;align-items:center!important;justify-content:center!important}
+#dv340.dv375-play .dv2-actions button{min-width:0!important;max-width:49%!important;white-space:nowrap!important;font-size:12px!important}
+#dv340.dv375-play .dv2-primary{min-height:38px!important;padding:7px 10px!important}
+#dv340.dv375-play .dv2-ready{max-height:95px!important}
+#dv340.dv375-play .dv2-modal{box-sizing:border-box!important;max-height:calc(100dvh - 20px)!important}
+#dv340.dv375-play .dv2-targetgrid .dvblock{width:min(63px,calc((100% - 20px)/5))!important;height:clamp(46px,9dvh,81px)!important}
+/* Explicit IMG avoids relative CSS url() ambiguity on GitHub project subpaths. */
+#dv340.dv2 .dvblock.dv374-skin,#dv340.dv2 .dvblock.dv374-skin.black,.dv374-sample.dv374-skin{position:relative!important;overflow:hidden!important;background:#b48d5d!important;isolation:isolate!important;filter:none!important;opacity:1!important;border:1.5px solid #fff9ed!important;box-shadow:0 2px 1px #876139!important}
+#dv340.dv2 .dvblock.dv374-skin.black,.dv374-sample.dv374-skin.black{background:#25212a!important;border-color:#302838!important;box-shadow:0 2px 1px #493b35!important}
+.dv375-back{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:fill!important;display:block!important;border-radius:inherit!important;pointer-events:none!important;max-width:none!important;max-height:none!important;opacity:1!important;filter:none!important}
+#dv340 .dv374-skin:after,.dv374-sample.dv374-skin:after{opacity:.55!important;background:linear-gradient(115deg,transparent 38%,#fff9 47%,transparent 58%)!important;background-size:240% 100%!important;animation:dv374-shine 5s linear infinite!important}
+#dv340 .dvblock .dust352,#dv340 .dvblock .dust353,#dv340 .dvblock .spark328{display:none!important}
+#dv340 .dvblock.owned350:not(.dv374-skin):after{content:none!important;animation:none!important;box-shadow:none!important}
+#dv340 .dvblock.selected:before{content:none!important}
+.dv375-scan{position:fixed;inset:0;z-index:2147482100;pointer-events:none;overflow:hidden}.dv375-scan canvas{position:absolute;inset:0;width:100%;height:100%}.dv375-lens{position:absolute;left:0;top:0;width:136px;height:149.6px;transform-origin:68px 53.18px;object-fit:contain;will-change:transform,opacity}.dv375-focus{outline:2px solid #e5bd75!important;outline-offset:2px!important}
+@media(max-height:620px){#dv340.dv2.dv375-play .dv2-hand .dvblock,#dv340.dv375-play .dv2-empty,#dv340.dv375-play .dv3-held{height:34px!important}#dv340.dv2.dv375-play .dv2-pool .dvblock{height:27px!important}#dv340.dv375-play .dv2-profile>img{height:21px!important;width:21px!important}#dv340.dv375-play .dv2-profile{min-height:21px!important}#dv340.dv375-play .dv2-top button{min-height:28px!important}#dv340.dv375-play .dv2-bubble strong{font-size:13px!important}#dv340.dv375-play .dv2-modal{gap:4px!important;padding:8px!important}#dv340.dv375-play .dv2-popmascot{height:42px!important}#dv340.dv375-play .dv2-number .dv2-face{height:55px!important;width:42px!important}#dv340.dv375-play .dv2-number .dvnums button{min-height:31px!important;padding:3px!important}#dv340.dv375-play .dv2-number .dv2-primary{margin:3px auto!important}}
+@media(prefers-reduced-motion:reduce){#dv340 .dv374-skin:after,.dv374-sample.dv374-skin:after{animation:none!important}}
+/* Keep the detective, message and action visually grouped instead of spreading them over empty space. */
+#dv340.dv2.dv375-play .dv2-stage{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important}
+#dv340.dv2.dv375-play .dv2-character{flex:0 1 150px!important;height:clamp(48px,17dvh,150px)!important;min-height:0!important;max-height:150px!important;align-self:stretch!important}
+#dv340.dv375-play .dv2-bubble,#dv340.dv375-play .dv2-controls{flex:0 0 auto!important}
+@media(max-height:620px){#dv340.dv2.dv375-play .dv2-character{flex-basis:105px!important;max-height:105px!important}}
