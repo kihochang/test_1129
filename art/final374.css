@@ -16,3 +16,5 @@
 #dv340.dv2 .dvblock.dv374-skin:after{content:''!important;background:linear-gradient(120deg,transparent 30%,#ffffffa0 47%,transparent 65%)!important;background-size:240% 100%!important;animation:dv374-shine 5s linear infinite!important;inset:0!important;height:auto!important;opacity:.38!important;pointer-events:none!important;mask:none!important;-webkit-mask:none!important;box-shadow:none!important}
 .dv374-gallery-actions{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}.dv374-gallery-actions button{width:auto!important;flex:1;font-size:12px;padding:6px!important}
 #reaction374-ui .reaction374-notice{position:absolute;bottom:65px;right:8px;max-width:calc(100vw - 16px);border:1px solid #c39a63;border-radius:12px;background:#fff4d5;padding:7px 10px;color:#7c4d27;font-size:12px;box-shadow:0 3px 10px #5e3c2222}
+
+#reaction374-ui .reaction377-cooldown{display:block;text-align:center;font-size:11px;color:#8b623d;min-height:0}#reaction374-ui .reaction377-cooldown:empty{display:none}#reaction374-ui .reaction374-grid button:disabled{opacity:.65;cursor:wait}

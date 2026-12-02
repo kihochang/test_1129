@@ -71,9 +71,11 @@ def move(g,p,a,d):
  elif a=='again':assert g['phase']=='continue';g['phase']='guess'
  elif a=='end':assert g['phase']=='continue';g['turn']=1-p;turn(g)
  else:raise ValueError()
+def result_duration377(ok,k):
+ return 3.2 if not ok or k<=1 else 3.45 if k==2 else 3.65 if k==3 else 4.0
 def resolve_scan(g):
  scan=g['scan'];p=scan['actor'];t=next(t for t in hand(g,1-p) if t['id']==scan['id']);n=scan['n'];ok=t['n']==n;g['scan']=None
- g['log'].append(dict(actor=p,c=t['c'],id=t['id'],n=n,ok=ok,seq=scan['seq'],effect=scan['effect']));g['due']=time.monotonic()+4.9
+ g['log'].append(dict(actor=p,c=t['c'],id=t['id'],n=n,ok=ok,seq=scan['seq'],effect=scan['effect']));g['due']=time.monotonic()+result_duration377(ok,g['combo']+1 if ok else 0)
  if ok:
   t['open']=True;g['combo']+=1
   if all(x['open'] for x in hand(g,1-p)):finish(g,p)
@@ -130,7 +132,10 @@ def api(d):
  if a in ('reaction_send','reaction_state'):
   from reactions374 import reaction
   return reaction(g,p,a=='reaction_send',d)
- if a!='state':move(g,p,a,d)
+ if a!='state':
+  if 'expected_round' in d:
+   assert d['expected_round']==g.get('round_id') and d.get('expected_phase')==g['phase'] and d.get('expected_turn')==g.get('turn') and d.get('expected_log')==len(g.get('log',[])) and d.get('expected_pending')==g.get('pending',[None,None])[p]
+  move(g,p,a,d)
  if g['phase']=='closed':
   rooms.pop(d['code'],None);return dict(phase='closed',me=p)
  if g['phase']!='wait':tick(g)
