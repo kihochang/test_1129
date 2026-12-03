@@ -4,14 +4,16 @@ rooms={}
 levels=['easy','normal','hard','expert','master']
 def hand(g,p):
  return [next(t for t in g['tiles'] if t['id']==i) for i in g['orders'][p]]
+def legal_positions(g,p,t):
+ h=hand(g,p)
+ if t['n']==12:return list(range(len(h)+1))
+ key=(t['n'],t['c'])
+ return [i for i in range(len(h)+1) if all(x['n']==12 or (x['n'],x['c'])<key for x in h[:i]) and all(x['n']==12 or (x['n'],x['c'])>key for x in h[i:])]
 def insert(g,p,t,pos=None):
- h=hand(g,p);order=g['orders'][p]
- if t['n']==12:
-  if pos is None:pos=random.randrange(len(h)+1)
-  assert type(pos)==int and 0<=pos<=len(h)
- else:
-  pos=next((i for i,x in enumerate(h) if x['n']!=12 and (x['n'],x['c'])>(t['n'],t['c'])),len(h))
- t['owner']=p;order.insert(pos,t['id'])
+ options=legal_positions(g,p,t);assert options
+ if pos is None:pos=random.choice(options)
+ assert type(pos)==int and pos in options
+ t['owner']=p;g['orders'][p].insert(pos,t['id'])
 def initial_count(g,p):return len(hand(g,p))+len(g['initial_jokers'][p])
 def advance_select(g):
  for p in (0,1):
@@ -51,7 +53,7 @@ def move(g,p,a,d):
   pending=g['pending'][p];assert pending is not None and g['phase'] in ('select','placing')
   t=next(t for t in g['tiles'] if t['id']==pending);insert(g,p,t,d['pos']);g['pending'][p]=None
   if g['phase']=='select':g['initial_jokers'][p].remove(pending);advance_select(g)
-  else:g.update(phase='placing')
+  else:g.update(phase='placing',due=max(g['due'],time.monotonic()+.35))
   return
  if a=='tile' and g['phase']=='select':
   t=next(t for t in remaining(g) if t['id']==d['id']);assert initial_count(g,p)<4 and g['pending'][p] is None
@@ -62,7 +64,7 @@ def move(g,p,a,d):
  assert g['turn']==p and g['phase'] not in ('wait','over','closed') and time.monotonic()>=g['due']
  if a=='tile':
   assert g['phase']=='draw';t=next(t for t in remaining(g) if t['id']==d['id']);g.update(newId=t['id'],phase='placing',due=time.monotonic()+5)
-  if t['n']==12 and not (g.get('ai') and p==1):t['owner']=-2;g['pending'][p]=t['id']
+  if (t['n']==12 or len(legal_positions(g,p,t))>1) and not (g.get('ai') and p==1):t['owner']=-2;g['pending'][p]=t['id']
   else:insert(g,p,t)
  elif a=='guess':
   assert g['phase']=='guess';t=next(t for t in hand(g,1-p) if t['id']==d['id']);n=d['n'];assert not t['open'] and type(n)==int and 0<=n<=12
@@ -142,6 +144,8 @@ def api(d):
  out={k:g[k] for k in ('phase','names','profiles')};out['me']=p
  if g['phase']!='wait':
   out.update({k:g[k] for k in ('turn','newId','log','combo','winner','emotes')});out['pending']=g['pending'][p];out['initialHeld']=g['initial_jokers'][p][:];out['round_id']=g['round_id'];out['rematch']=g['rematch'][:];out['tiles']=[dict(t,owner=-2 if t['owner']==-2 else t['owner'],n=t['n'] if t['owner']==p or t['open'] else None) for t in g['tiles']];out['order']=[[t['id'] for t in hand(g,k)] for k in (0,1)];out['ready']=time.monotonic()>=g['due'];
+  if g['pending'][p] is not None:
+   pending=next(t for t in g['tiles'] if t['id']==g['pending'][p]);out['pendingCard']={k:pending[k] for k in ('id','n','c')};out['pendingPositions']=legal_positions(g,p,pending)
   if g['phase']=='scanning' and g['scan']:
    out['scan']={k:g['scan'][k] for k in ('actor','id','seq','effect')}
   if g['phase'] in ('placing','prepare'):out['placement_ms']=max(0,round((g['due']-time.monotonic())*1000))

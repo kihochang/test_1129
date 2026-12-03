@@ -1,5 +1,5 @@
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
-import json,random,secrets,threading,os,time
+import json,random,secrets,threading,os,time,math
 import ranks31
 import dvserver
 os.chdir(os.path.dirname(__file__))
@@ -26,7 +26,11 @@ def auto(g,p):
   if g['winner']>=0:return
 def event(g,kind,**data):
  
- if kind=='play':g['visual_until']=time.monotonic()+2.4
+ if kind=='play':
+  sp=speed378(g.get('ai_speed',1)) if g.get('ai') else 1.0
+  ordinary=data.get('actor')==data.get('side')
+  g['visual_until']=time.monotonic()+(max(1.25,2.4/sp) if ordinary else 2.4)
+  data['speed378']=sp if ordinary and data.get('actor')==1 and g.get('ai') else 1.0
  if kind=='reward':g['visual_until']=time.monotonic()+8.5
  g['seq']+=1;g['events'].append(dict(id=g['seq'],kind=kind,**data));g['events']=g['events'][-30:]
 def move(g,p,a,d):
@@ -78,6 +82,55 @@ def skip_claim(g):
  if g['phase']=='play' and not any(t['cubes'] for t in g['tiles']):
   # Defensive terminal state; a valid original game should already have three cups.
   g['phase']='over';g['winner']=-1;g['draw_reason']='남은 경기장이 없어요.'
+def speed378(v):
+ return float(v) if type(v) in (int,float) and v in (1,1.5,2) else 1.0
+def ai_delay378(g):return 1.2/speed378(g.get('ai_speed',1))
+def master_choice378(g):
+ # No access to actual opponent hand, deck order or private future draws.
+ unseen={color:set(range(1,n+1)) for color,n in enumerate(counts)}
+ for card in g['hands'][1]+[c for field in g['tiles'] for side in field['sides'] for c in side]:unseen[card[0]].discard(card[1])
+ def prize(p,t):
+  v=0;owned=g['cups'].count(p)
+  for color in set(t['cubes']):
+   n=t['cubes'].count(color);need=max(1,targets[color]-g['stock'][p][color])
+   if g['cups'][color]<0:
+    v+=n*(1.6+1.6/need)+(3.6+owned*2.2 if n>=need else 0)
+   else:v+=n*.32
+  return v
+ def probability(t,sides,hand,actor=None):
+  sign=1 if t['high'] else -1
+  margin=sign*(sum(x[1] for x in sides[1])-sum(x[1] for x in sides[0]));remain=t['n']*2-len(sides[0])-len(sides[1])
+  if remain==0:return 1.0 if margin>0 or (margin==0 and actor==1) else 0.0
+  mu=margin;var=0.0
+  for k in (0,1):
+   for color in set(t['cubes']):
+    missing=t['cubes'].count(color)-sum(c[0]==color for c in sides[k])
+    if missing<=0:continue
+    known=sorted(c[1] for c in hand if c[0]==color);unknown=sorted(unseen[color]) or list(range(1,counts[color]+1));av=sum(unknown)/len(unknown);variance=sum((n-av)**2 for n in unknown)/len(unknown)
+    # AI prefers small cards for low own side, large for high own side; opponent can counter.
+    favorable=sorted(known,reverse=(sign*(1 if k==1 else -1)>0))
+    for z in range(missing):
+     expected=av
+     if z<len(favorable):expected=(av+favorable[z])/2
+     mu+=sign*(1 if k==1 else -1)*expected;var+=max(1.2,variance)*1.3
+  return max(.015,min(.985,.5*(1+math.erf(mu/math.sqrt(2*max(1.0,var))))))
+ opts=[];hand=g['hands'][1]
+ for i,t in enumerate(g['tiles']):
+  if not t['cubes']:continue
+  before=probability(t,t['sides'],hand);winvalue=prize(1,t);losevalue=prize(0,t);weight=winvalue+losevalue
+  for side in (0,1):
+   for j,c in enumerate(hand):
+    if not legal(t,side,c):continue
+    after=[x[:] for x in t['sides']];after[side].append(c);rest=hand[:j]+hand[j+1:];prob=probability(t,after,rest,1);done=sum(map(len,after))==2*t['n'];progress=sum(map(len,after))/(2*t['n'])
+    benefit=(prob-before)*weight*3.2
+    # Close secure fields, avoid gifting decisive trophies and save scarce extreme cards.
+    strength=(c[1]-(counts[c[0]]+1)/2)*(1 if t['high'] else -1)*(1 if side==1 else -1)
+    score=benefit+(prob-.5)*weight*(.8+1.25*progress)+strength*.22
+    if done:score+=(winvalue*2.4+1.8) if prob==1 else -(losevalue*2.8+2.4)
+    if not done and prob>.9 and before>.9:score-=abs(strength)*.35
+    if len([x for x in hand if x[0]==c[0]])==1 and before>.85 and not done:score-=.35
+    opts.append((score,i,side,j))
+ return max(opts) if opts else None
 def evaluate(g,t,side,c,strength):
  level={'easy':0,'normal':1,'hard':2,'expert':3,'master':4}.get(g['ai'],1)
  if level<2:return strength+random.random()*3
@@ -100,6 +153,10 @@ def bot(g):
    if options:
     dst=min(options,key=lambda j:(targets[j]-g['stock'][1][j],targets[j]));move(g,1,'gem_trade',{'trade':trade_plan(g,1,dst),'target':dst});return
    move(g,1,'done',{});continue
+  if g['ai']=='master':
+   choice=master_choice378(g)
+   if choice:
+    _,i,side,j=choice;move(g,1,'play',{'tile':i,'side':side,'card':j});return
   opts=[]
   for i,t in enumerate(g['tiles']):
    for side in range(2):
@@ -180,13 +237,14 @@ class H(SimpleHTTPRequestHandler):
       difficulty=d.get('difficulty','normal');promotion=d.get('promotion',0);assert difficulty in ranks31.MISSIONS[1:] and type(promotion) is int;assert not promotion or ranks31.eligible(ranks31.profile(key),promotion,difficulty)
      token=secrets.token_hex(16);rooms[code]={'names':[str(d['name'])[:20]],'tokens':[token],'phase':'wait','accounts':[key],'last_seen':now};out={'code':code,'token':token}
      if a=='solo':
-      g=rooms[code];g['ai']=d.get('difficulty','normal');g['promotion']=d.get('promotion',0);assert g['ai'] in ranks31.MISSIONS[1:];assert type(g['promotion']) is int;assert not g['promotion'] or ranks31.eligible(ranks31.profile(g['accounts'][0]),g['promotion'],g['ai']);g['names'].append('구름이 AI');g['accounts'].append(None);g['tokens'].append(secrets.token_hex(16));start(g);g['ai_due']=time.monotonic()+1.2
+      g=rooms[code];g['ai_speed']=speed378(d.get('ai_speed',1));g['ai']=d.get('difficulty','normal');g['promotion']=d.get('promotion',0);assert g['ai'] in ranks31.MISSIONS[1:];assert type(g['promotion']) is int;assert not g['promotion'] or ranks31.eligible(ranks31.profile(g['accounts'][0]),g['promotion'],g['ai']);g['names'].append('구름이 AI');g['accounts'].append(None);g['tokens'].append(secrets.token_hex(16));start(g);g['ai_due']=time.monotonic()+ai_delay378(g)
     elif a=='join':
      code=d['code'];g=rooms[code];assert len(g['names'])==1;g['last_seen']=now;account=ranks31.account(d.get('account'));assert account!=g['accounts'][0];assert not any(account in r['accounts'] and r['phase'] in ('wait','play','claim') for r in rooms.values());g['accounts'].append(account);token=secrets.token_hex(16);g['names'].append(str(d['name'])[:20]);g['tokens'].append(token);start(g);out={'code':code,'token':token}
     else:
      g=rooms.get(d['code']);
      if g is None or d.get('token') not in g['tokens']:raise LookupError('room')
      g['last_seen']=now;p=g['tokens'].index(d['token']);out={'me':p}
+     if g.get('ai') and p==0 and 'ai_speed' in d:g['ai_speed']=speed378(d['ai_speed'])
      if a in ('reaction_send','reaction_state'):
       from reactions374 import reaction
       payload=json.dumps(reaction(g,p,a=='reaction_send',d),ensure_ascii=False).encode();self.send_response(200);self.send_header('Content-Type','application/json; charset=utf-8');self.end_headers();self.wfile.write(payload);return
@@ -195,6 +253,7 @@ class H(SimpleHTTPRequestHandler):
       if g.get('ai') or len(g['ready'])==2:
        if g.get('promotion') and not ranks31.eligible(ranks31.profile(g['accounts'][0]),g['promotion'],g['ai']):g['promotion']=0
        start(g)
+       if g.get('ai'):g['ai_due']=time.monotonic()+ai_delay378(g)
      elif a=='leave':
       if g['phase']=='wait':
        del rooms[d['code']];g['phase']='closed'
@@ -210,8 +269,8 @@ class H(SimpleHTTPRequestHandler):
       move(g,p,a,d)
      skip_claim(g)
      if g.get('ai') and g.get('turn')==1 and g['phase'] in ('play','claim'):
-      if a!='state':g['ai_due']=time.monotonic()+1.2
-      elif time.monotonic()>=max(g.get('ai_due',0),g.get('visual_until',0)):bot(g);skip_claim(g);g['ai_due']=time.monotonic()+1.2
+      if a!='state':g['ai_due']=time.monotonic()+ai_delay378(g)
+      elif time.monotonic()>=max(g.get('ai_due',0),g.get('visual_until',0)):bot(g);skip_claim(g);g['ai_due']=time.monotonic()+ai_delay378(g)
      if g['phase']=='over' and g['winner']>=0 and 'rank_after' not in g:ranks31.award(g)
      cached=g.get('profile_cache374');
      if a!='state' or not cached or now-cached[0]>6 or cached[1]!=g['phase']:

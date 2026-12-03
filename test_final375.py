@@ -26,7 +26,9 @@ with tempfile.TemporaryDirectory() as tmp:
   v=ok('dv_state',**a);assert ok('dv_state',**a,known_rev=v['revision374'])['unchanged']
   g['due']=time.monotonic()-1;v=ok('dv_state',**a);assert v['phase']=='draw'
   # deterministic midgame draw / correct guess / wrong guess, post-result rank & privacy
-  g['turn']=0;g['due']=0;v=ok('dv_tile',**a,id=normal[6]);assert v['phase']=='placing';g['due']=0;ok('dv_state',**a);t=dv.hand(g,1)[0];g['due']=0;v=ok('dv_guess',**a,id=t['id'],n=t['n']);assert v['phase']=='scanning' and v['scan']['id']==t['id'] and 'n' not in v['scan'] and not v['log'];u=ok('dv_state','b'*64,**b);assert u['scan']==v['scan'] and not u['log'] and not next(x for x in u['tiles'] if x['id']==t['id'])['open'];assert req('dv_again',**a)[0]==400;g['due']=0;v=ok('dv_state',**a);assert v['phase']=='continue' and v['combo']==1 and v['log'][-1]['ok']
+  g['turn']=0;g['due']=0;v=ok('dv_tile',**a,id=normal[6]);assert v['phase']=='placing';
+  if v['pending'] is not None:v=ok('dv_place',**a,pos=v['pendingPositions'][0]);assert v['pending'] is None
+  g['due']=0;ok('dv_state',**a);t=dv.hand(g,1)[0];g['due']=0;v=ok('dv_guess',**a,id=t['id'],n=t['n']);assert v['phase']=='scanning' and v['scan']['id']==t['id'] and 'n' not in v['scan'] and not v['log'];u=ok('dv_state','b'*64,**b);assert u['scan']==v['scan'] and not u['log'] and not next(x for x in u['tiles'] if x['id']==t['id'])['open'];assert req('dv_again',**a)[0]==400;g['due']=0;v=ok('dv_state',**a);assert v['phase']=='continue' and v['combo']==1 and v['log'][-1]['ok']
   g['due']=0;ok('dv_again',**a);t=dv.hand(g,1)[1];v=ok('dv_guess',**a,id=t['id'],n=(t['n']+1)%13);assert v['phase']=='scanning';g['due']=0;v=ok('dv_state',**a);assert v['phase']=='pause' and not v['log'][-1]['ok']
   assert any(t['open'] for t in dv.hand(g,0));ok('dv_quit',**a)
   # AI visual tiers, rank thresholds / missions and demotion / re-promotion

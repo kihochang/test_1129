@@ -13,17 +13,18 @@ const wait367=ms=>new Promise(r=>setTimeout(r,ms));
 async function motion367(el,frames,opts){if(!el||!el.isConnected)return;try{await el.animate(frames,opts).finished;}catch(e){}}
 function particles367(r,n=14,celebrate=false){if(reduced5()||!r)return;for(let i=0;i<n;i++){const p=document.createElement('i');p.className='fxParticle'+(celebrate&&i%3===0?' confetti':'');const size=6+(i%4)*2,theta=i/n*2*Math.PI,dist=30+Math.random()*(celebrate?75:38);p.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height/2}px;width:${size}px;height:${size}px;--spark:${['#fffce5','#ffd56b','#ffb6c6','#b6e5c4','#c3dcff'][celebrate?i%5:i%2]};`;document.body.append(p);motion367(p,[{transform:'translate(-50%,-50%) scale(.4)',opacity:0},{opacity:1,offset:.18},{transform:`translate(${Math.cos(theta)*dist}px,${Math.sin(theta)*dist}px) rotate(50deg) scale(.3)`,opacity:0}],{duration:850+i%3*100,fill:'forwards'}).then(()=>p.remove());}}
 async function placeMotion367(e,v){
+ const speed=e.actor!==v.me&&v.ai&&e.actor===e.side&&[1,1.5,2].includes(e.speed378)?e.speed378:1;
  const tile=document.querySelector(`[data-tile="${e.tile}"]`),side=tile?.querySelector(`[data-side="${e.side}"]`),slot=side?.querySelector('.mini.empty8');if(!slot)return;
  const wasAhead=side.classList.contains('ahead');const score=side.querySelector('.sum'),start=Number(score.textContent)||0,end=start+e.card[1],r=slot.getBoundingClientRect();if(e.actor===v.me){const source=document.querySelector(`.hand8 .ball[data-color="${e.card[0]}"][data-value="${e.card[1]}"]`);if(source)source.style.visibility='hidden';}
  sound369('flight');if(!reduced5()){
   const el=document.createElement('div');el.className='flycard';el.style.setProperty('--c',C[e.card[0]]);el.innerHTML=e.card[1]+balloon(e.card[0]);el.style.left=(r.left+r.width/2-28)+'px';el.style.top=(r.top+r.height/2-38)+'px';document.body.append(el);const dy=e.actor===v.me?innerHeight-r.top:-r.top-100;
-  await motion367(el,[{transform:`translateY(${dy}px) rotate(-30deg) scale(1.3)`,opacity:0},{transform:`translate(-24px,${dy*.45-28}px) rotate(-18deg) scale(1.1)`,opacity:1,offset:.45},{transform:'translateY(0) rotate(0) scale(.7)',opacity:1}],{duration:650,easing:'ease-out',fill:'both'});el.remove();
+  await motion367(el,[{transform:`translateY(${dy}px) rotate(-30deg) scale(1.3)`,opacity:0},{transform:`translate(-24px,${dy*.45-28}px) rotate(-18deg) scale(1.1)`,opacity:1,offset:.45},{transform:'translateY(0) rotate(0) scale(.7)',opacity:1}],{duration:650/speed,easing:'ease-out',fill:'both'});el.remove();
  }
  slot.classList.remove('empty8');slot.style.setProperty('--c',C[e.card[0]]);slot.textContent=e.card[1];sound369('tier'+rank328(e.effect));signature369(slot.getBoundingClientRect(),rank328(e.effect));
  if(reduced5()){score.textContent=end;return;}
- motion367(slot,[{transform:'scale(1)'},{transform:'scale(1.15)',offset:.28},{transform:'scale(.98)',offset:.7},{transform:'scale(1)'}],{duration:300,easing:'ease-out'});
- motion367(score,[{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(.99)'},{transform:'scale(1)'}],{duration:400});
- sound369('score');const t0=performance.now();await new Promise(resolve=>{function count(t){const f=Math.min(1,(t-t0)/300);score.textContent=Math.round(start+(end-start)*f);if(f<1&&score.isConnected)requestAnimationFrame(count);else resolve();}requestAnimationFrame(count);});
+ motion367(slot,[{transform:'scale(1)'},{transform:'scale(1.15)',offset:.28},{transform:'scale(.98)',offset:.7},{transform:'scale(1)'}],{duration:300/speed,easing:'ease-out'});
+ motion367(score,[{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(.99)'},{transform:'scale(1)'}],{duration:400/speed});
+ sound369('score');const t0=performance.now();await new Promise(resolve=>{function count(t){const f=Math.min(1,(t-t0)/(300/speed));score.textContent=Math.round(start+(end-start)*f);if(f<1&&score.isConnected)requestAnimationFrame(count);else resolve();}requestAnimationFrame(count);});
  const t=tile.querySelector('.land');const sums=[...tile.querySelectorAll('.side')].map(x=>Number(x.querySelector('.sum').textContent));const sides=[...tile.querySelectorAll('.side')];sides.forEach((x,i)=>x.classList.toggle('ahead',sides.every(y=>y.querySelector('.mini:not(.empty8)'))&&(t.classList.contains('mount')?sums[i]>sums[1-i]:sums[i]<sums[1-i])));if(!wasAhead&&side.classList.contains('ahead'))sound369('crown');
 }
 async function fieldResult367(e,v){
