@@ -1,0 +1,7 @@
+v3.8.6 / NIGHTFALL 3.5.4 — iOS viewport & multitouch fix
+- Set game root and canvas CSS dimensions explicitly using visualViewport, with matching pixel buffer and transform; resync after orientation and viewport changes.
+- Use native touch identifiers for move and aim, track movement/release globally, and trigger dash on touchstart without waiting for synthetic click. Preserve keyboard/mouse support.
+- Block text selection, drag and long-press context menus on game UI; preserve room-code input editing and setup scrolling.
+- Apply safe-area insets to HUD, anchor controls separately, prevent overlapping hit targets, move minimap below top controls.
+- Versioned CSS/JS and navigation link to avoid previous asset cache. Existing server and other games unchanged.
+QA: Chromium mobile touch emulation at DPR 3: 390x844, 844x390, 667x320, 844x350; canvas ratio and transformation match, portrait lock, two concurrent touches for move/fire, third touch dash, release, no text selection and no JS page errors. Test harness inlined production JS/CSS and image assets; physical iOS/Safari and live online play not tested.
