@@ -229,7 +229,7 @@ class H(SimpleHTTPRequestHandler):
   if not self.route_page382():self.send_error(404);return
   super().do_HEAD()
  def do_POST(self):
-  if self.path.split('?',1)[0] in ('/wg/create','/wg/join','/wg/action'):return wg382.Handler.do_POST(self)
+  if self.path.split('?',1)[0] in ('/wg/create','/wg/join','/wg/action','/wg/reaction'):return wg382.Handler.do_POST(self)
   try:
    d=json.loads(self.rfile.read(int(self.headers['Content-Length'])));a=d['action']
    with lock:

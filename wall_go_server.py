@@ -3,6 +3,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 import json, secrets, string, threading, os, time
+from reactions374 import reaction
 LOCK=threading.RLock(); ROOMS={}; ROOT=Path(__file__).resolve().parent
 N=7
 def neighbors(p):
@@ -33,14 +34,14 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(204);self.send_header('Access-Control-Allow-Origin','*');self.send_header('Access-Control-Allow-Headers','Content-Type');self.send_header('Access-Control-Allow-Methods','GET,POST,OPTIONS');self.end_headers()
     def do_GET(self):
         u=urlsplit(self.path)
-        if u.path in ('/','/wall-go-v9.html'):
-            body=(ROOT/'wall-go-v9.html').read_bytes();self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body);return
+        if u.path in ('/','/wall-go.html','/wall-go-v9.html'):
+            body=(ROOT/'wall-go.html').read_bytes();self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body);return
         if u.path!='/wg/state':return self.send({'error':'없는 주소'},404)
         args={k:v[0] for k,v in parse_qs(u.query).items()}
         with LOCK:
             r=ROOMS.get(args.get('code'))
             if not r or args.get('token') not in r['tokens']:return self.send({'error':'방 또는 인증 정보가 유효하지 않아요.'},403)
-            r['at']=time.time();return self.send({'players':r['players'],'actions':r['actions']})
+            r['at']=time.time();return self.send({'players':r['players'],'actions':r['actions'],'reactions':reaction(r,r['tokens'].index(args.get('token')),False,{})['events']})
     def do_POST(self):
         try:
             size=int(self.headers.get('Content-Length',0));assert 0<size<=4096
@@ -64,6 +65,14 @@ class Handler(BaseHTTPRequestHandler):
                     if not r or len(r['players'])!=1:return self.send({'error':'방이 없거나 이미 가득 찼어요.'},404)
                     r['players'].append(player);r['tokens'].append(token);side=1
                 return self.send({'code':code,'token':token,'side':side,'players':r['players']})
+            if path=='/wg/reaction':
+                r=ROOMS.get(d.get('code'));token=d.get('token')
+                if not r or token not in r['tokens']:return self.send({'error':'유효하지 않은 방'},403)
+                if len(r['players'])!=2 or r['end']:return self.send({'error':'대결 중에만 보낼 수 있어요.'},409)
+                try:
+                    result=reaction(r,r['tokens'].index(token),True,d)
+                except AssertionError:return self.send({'error':'잘못된 감정 표현 또는 재사용 대기 중'},400)
+                r['at']=time.time();return self.send({'reactions':result['events']})
             if path!='/wg/action':return self.send({'error':'없는 주소'},404)
             r=ROOMS.get(d.get('code'));token=d.get('token')
             if not r or token not in r['tokens']:return self.send({'error':'유효하지 않은 방'},403)
