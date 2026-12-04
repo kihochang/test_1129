@@ -2,6 +2,7 @@ from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 import json,random,secrets,threading,os,time,math
 import ranks31
 import dvserver
+import wall_go_server as wg382
 os.chdir(os.path.dirname(__file__))
 rooms={}; lock=threading.Lock(); counts=[13,11,9,7,5]; targets=[7,6,5,4,3]
 def draw(g):
@@ -212,13 +213,23 @@ class H(SimpleHTTPRequestHandler):
     if not chunk:break
     outputfile.write(chunk);remaining-=len(chunk)
   finally:self._media_remaining=None
+ def route_page382(self):
+  path=self.path.split('?',1)[0]
+  if '..' in path or '%' in path:return False
+  if path in ('/','/balloon-cup.html','/davinci-code.html','/pudding-tower.html'):
+   self.path='/index.html';return True
+  if path=='/wall-go-v9.html':self.path='/wall-go.html';return True
+  return path in ('/index.html','/wall-go.html','/purin.svg','/manifest.webmanifest') or path.startswith('/art/')
+ def send(self,obj,status=200):return wg382.Handler.send(self,obj,status)
  def do_GET(self):
-  if self.path.split("?",1)[0] == "/":self.path="/index.html"
-  if self.path.split("?",1)[0] not in ("/index.html","/purin.svg","/manifest.webmanifest") and not self.path.startswith("/art/"):
-   self.send_error(404);return
-  if ".." in self.path or "%" in self.path:self.send_error(404);return
+  if self.path.split('?',1)[0]=='/wg/state':return wg382.Handler.do_GET(self)
+  if not self.route_page382():self.send_error(404);return
   super().do_GET()
+ def do_HEAD(self):
+  if not self.route_page382():self.send_error(404);return
+  super().do_HEAD()
  def do_POST(self):
+  if self.path.split('?',1)[0] in ('/wg/create','/wg/join','/wg/action'):return wg382.Handler.do_POST(self)
   try:
    d=json.loads(self.rfile.read(int(self.headers['Content-Length'])));a=d['action']
    with lock:
@@ -261,7 +272,7 @@ class H(SimpleHTTPRequestHandler):
        g['winner']=1-p;g['phase']='over';g['forfeit']=p
       g['left']=list(set(g.get('left',[])+[p]));g['ready']=[]
      elif a=='emote':
-      assert g['phase'] not in ('wait','over') and type(d['emote']) is int and 0<=d['emote']<10
+      assert g['phase'] not in ('wait','over') and type(d['emote']) is int and 0<=d['emote']<11
       now=time.monotonic();last=g.setdefault('emote_at',[-100,-100]);assert now-last[p]>=3;last[p]=now;event(g,'emote',actor=p,emote=d['emote'])
      elif a!='state':
       assert g['phase'] not in ('wait','over') and g['turn']==p and time.monotonic()>=g.get('visual_until',0)

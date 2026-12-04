@@ -43,7 +43,7 @@ def move(g,p,a,d):
    g['profiles']=ranks.profiles(g['accounts'],g.get('ai'));start(g)
   return
  if a=='emote':
-  i=d['emote'];assert type(i)==int and 0<=i<10
+  i=d['emote'];assert type(i)==int and 0<=i<11
   now=time.monotonic();last=g.setdefault('emote_at',[-100,-100]);assert now-last[p]>=3;last[p]=now;g['seq']+=1;g['emotes']=(g['emotes']+[dict(id=g['seq'],actor=p,emote=i)])[-10:];return
  if a=='quit':
   if g['phase']=='wait':g['phase']='closed'
