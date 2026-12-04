@@ -1,0 +1,7 @@
+v3.8.5 / NIGHTFALL 3.5.3 — canvas aspect ratio hotfix
+- Synchronize the canvas pixel buffer to its actual CSS client dimensions on resize, rotation, visual viewport resize, ResizeObserver and animation frames; only allocate when dimensions change.
+- Set independent horizontal and vertical pixel ratios to compensate for integer rounding, keeping world shapes and minimap proportions correct.
+- Use measured game dimensions for portrait blocking.
+- Versioned JS/CSS filenames and updated hub link to avoid stale cache.
+- No gameplay, other game, server or database changes.
+QA: Chromium mobile emulation: portrait-to-landscape, single player start, CSS-only resize, restore and in-game rotation; verified both axis ratios and no page errors. Direct local URL access blocked in test environment; HTML/CSS/JS loaded inline with embedded image assets. Physical iOS Safari and online play not verified.
