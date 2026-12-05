@@ -88,14 +88,21 @@ def route(peer, data):
         if peer.role is None:
             if kind not in ('create', 'join'): return
             hero = data.get('hero', 0)
+            raw = data.get('profile')
+            raw = raw if isinstance(raw, dict) else {}
+            tier = raw.get('tier', 0)
+            tier = min(7, max(0, tier)) if type(tier) is int else 0
+            effect = raw.get('effect', 0)
+            effect = min(tier, max(0, effect)) if type(effect) is int else 0
+            profile = {'name': str(raw.get('name') or '친구')[:20], 'tier': tier, 'effect': effect}
             if type(hero) is not int or not 0 <= hero < 8:
                 deliveries.append((peer, {'type':'error','message':'캐릭터가 올바르지 않습니다.'}))
             elif kind == 'create':
                 if len(ROOMS) >= 100:
                     deliveries.append((peer, {'type':'error','message':'서버 방이 가득 찼습니다.'}))
                 else:
-                    code = ''.join(secrets.choice('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789') for _ in range(6))
-                    while code in ROOMS: code = ''.join(secrets.choice('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789') for _ in range(6))
+                    code = ''.join(secrets.choice('0123456789') for _ in range(6))
+                    while code in ROOMS: code = ''.join(secrets.choice('0123456789') for _ in range(6))
                     ROOMS[code] = {'host':peer,'guest':None,'started':False}
                     peer.code, peer.role = code, 'host'
                     deliveries.append((peer, {'type':'room','code':code}))
@@ -105,11 +112,14 @@ def route(peer, data):
                     deliveries.append((peer, {'type':'error','message':'입장 가능한 방이 없습니다.'}))
                 else:
                     peer.code, peer.role = code, 'guest'; room['guest'] = peer
-                    deliveries.extend([(peer, {'type':'paired','code':code}), (room['host'], {'type':'paired','code':code,'hero':hero})])
+                    deliveries.extend([(peer, {'type':'paired','code':code}), (room['host'], {'type':'paired','code':code,'hero':hero,'profile':profile})])
         else:
             room = ROOMS.get(peer.code)
             if not room: return
-            if peer.role == 'host' and kind in HOST_TYPES:
+            if kind == 'emote' and room['started'] and type(data.get('id')) is int and 0 <= data['id'] <= 10:
+                other = room['guest'] if peer.role == 'host' else room['host']
+                if other: deliveries.append((other, {'type':'emote','id':data['id']}))
+            elif peer.role == 'host' and kind in HOST_TYPES:
                 if kind == 'begin':
                     if not room['guest'] or room['started']: return
                     if not isinstance(data.get('view'), dict): return
