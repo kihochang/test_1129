@@ -2,7 +2,7 @@
 let loadSeq367=0,lockEnd367=0,fieldArrival367=[],rpKey367='',resultAnimating367=false;
 function beginLoading367(){
  const id=++loadSeq367;let el=document.getElementById('loading367');
- if(!el){el=document.createElement('div');el.id='loading367';el.setAttribute('role','status');el.setAttribute('aria-label','로딩중입니다...');el.innerHTML='<div class="loadTrack367"><div class="loadFill367"><i></i></div><img class="loadFace367" src="art/loading-face367.png" alt=""></div>';const art=document.getElementById('loadingArt368');if(art)el.prepend(art.content.cloneNode(true));document.body.append(el);}
+ if(!el){el=document.createElement('div');el.id='loading367';el.setAttribute('role','status');el.setAttribute('aria-label','로딩중입니다...');el.innerHTML='<div class="loadPanel387"><strong>민정이의 놀이터</strong><span>불러오는 중…</span><div class="loadTrack367"><div class="loadFill367"><i></i></div></div></div>';document.body.append(el);}
  el.classList.remove('done367');startLoad369(el);return id;
 }
 async function finishLoading367(id){if(id==null||id!==loadSeq367)return;const el=document.getElementById('loading367');if(!el)return;endLoad369(el);el.classList.add('done367');await new Promise(r=>setTimeout(r,240));if(id===loadSeq367)el.remove();}

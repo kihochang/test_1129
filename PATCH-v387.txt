@@ -1,0 +1,2 @@
+v3.8.7: Removed legacy Balloon Cup loading artwork and all live references. Neutral playground loader preserves original progress logic. Initial body starts in playground mode to prevent old heading flash; render still selects actual mode. No gameplay or server changes.
+Deployment: remove art/loading-approved367.webp and art/loading-face367.png from repository (overwriting files alone does not delete them).

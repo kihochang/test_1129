@@ -91,3 +91,10 @@ QA-v376.md 참고. A+B 화이트/블랙 16종, 지정한 실버/챌린저, 추�
 
 v3.8.4 - 나이트폴 통합
 상세 실행/배포 및 검증 범위는 PATCH-v384.txt 참고. Render 기존 시작 명령 python server.py 유지, 나이트폴 WebSocket /nf/ws 추가. 놀이터 목록에서 나이트폴 진입 후 가로 모드로 이용. 기존 DATABASE_URL 및 기존 게임 설정은 유지.
+
+[v3.8.8] 스플렌더 추가 및 구 로딩 이미지 삭제 유지
+자세한 변경/배포/테스트 내용: PATCH-v388.txt
+게임 주소: splendor.html, 온라인 WebSocket: /sp/ws
+
+
+v3.8.9 업데이트: PATCH-v389.txt 참고.

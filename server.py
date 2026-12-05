@@ -4,6 +4,7 @@ import ranks31
 import dvserver
 import wall_go_server as wg382
 import nightfall_server
+import splendor_server
 os.chdir(os.path.dirname(__file__))
 rooms={}; lock=threading.Lock(); counts=[13,11,9,7,5]; targets=[7,6,5,4,3]
 def draw(g):
@@ -220,10 +221,11 @@ class H(SimpleHTTPRequestHandler):
   if path in ('/','/balloon-cup.html','/davinci-code.html','/pudding-tower.html'):
    self.path='/index.html';return True
   if path=='/wall-go-v9.html':self.path='/wall-go.html';return True
-  return path in ('/index.html','/wall-go.html','/nightfall.html','/purin.svg','/manifest.webmanifest') or path.startswith('/art/')
+  return path in ('/index.html','/wall-go.html','/nightfall.html','/splendor.html','/purin.svg','/manifest.webmanifest') or path.startswith('/art/')
  def send(self,obj,status=200):return wg382.Handler.send(self,obj,status)
  def do_GET(self):
   if self.path.split('?',1)[0]=='/nf/ws':return nightfall_server.websocket(self)
+  if self.path.split('?',1)[0]=='/sp/ws':return splendor_server.websocket(self)
   if self.path.split('?',1)[0]=='/wg/state':return wg382.Handler.do_GET(self)
   if not self.route_page382():self.send_error(404);return
   super().do_GET()

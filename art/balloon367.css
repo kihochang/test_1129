@@ -146,13 +146,13 @@ body.playground30:has(.approvedHome367) main,body.playground30:has(.approvedHome
 .approvedHome367 .homeGo367:after{content:'';position:absolute;inset:10% 4%;border-radius:40px;box-shadow:0 0 15px #fff7cc;animation:homeButton367 2.4s ease-in-out infinite;pointer-events:none}
 @keyframes homeButton367{50%{opacity:.2;transform:scale(.99)}}
 .lobby30 .pgmascot{width:min(100%,340px)!important;height:165px!important;max-height:23dvh!important;object-fit:contain!important;flex-shrink:0!important;margin:0 auto!important;}
-#loading367{position:fixed;inset:0;z-index:2147483000;background:#ffedbc;opacity:1;transition:opacity .24s ease;touch-action:none;}
-#loading367 .loadTrack367{position:absolute;left:5.6%;width:88.8%;top:68.0%;height:5.65%;background:linear-gradient(#e7ba91,#ffedce 23%,#fff3da 80%,#e8c6a0);border:3px solid #fffdf3;box-shadow:0 2px 0 #c79865,inset 0 0 0 2px #bb7c42;border-radius:999px;box-sizing:border-box;}
-#loading367 .loadFill367{position:absolute;inset:5px;overflow:hidden;border-radius:999px;}
-#loading367 .loadFill367 i{display:block;height:100%;width:100%;border-radius:inherit;background:repeating-linear-gradient(135deg,#ffe36f 0 16px,#fff5ba 16px 29px,#ffd24a 29px 46px);transform-origin:left;animation:load367 1.9s ease-in-out infinite;}
-#loading367 .loadFace367{position:absolute;top:50%;width:20%;height:auto;transform:translate(-50%,-50%);animation:loadFace367 1.9s ease-in-out infinite;}
+
+
+
+
+
 @keyframes load367{0%{transform:scaleX(.05)}75%,100%{transform:scaleX(.9)}}@keyframes loadFace367{0%{left:8%}75%,100%{left:91%}}
-#loading367.done367{opacity:0;pointer-events:none;}#loading367.done367 .loadFill367 i{animation:none;transform:scaleX(1)}#loading367.done367 .loadFace367{animation:none;left:92%}
+
 body.ingame .hand8.active364{outline-color:var(--turn-tier366,#ad7950)!important;border-color:var(--turn-tier366,#ad7950)!important;box-shadow:0 0 8px var(--turn-tier366,#ad7950)!important;}
 body.ingame .hand8.active364[data-tier="7"]{outline:none!important;border:2px solid transparent!important;background:linear-gradient(#fff5df,#fff5df) padding-box,linear-gradient(110deg,#ff5982,#ffd24c,#48ddb3,#399cff,#c280ff,#ff5982) border-box!important;background-size:100% 100%,250% 100%!important;animation:rainbow367 3s linear infinite!important;}
 @keyframes rainbow367{to{background-position:0 0,250% 0}}
@@ -162,6 +162,16 @@ body.purin.ingame .tile .side:not(:disabled){outline:2px solid #63ca9d!important
 @media(max-width:355px),(max-height:720px){body.purin.ingame .tile .side{gap:4px!important;padding:3px 2px!important;}body.purin.ingame .tile .side .sum{width:35px!important;height:21px!important;flex-basis:21px!important;}body.purin.ingame .tile .side .mini{height:min(23px,calc((100cqw - 12px)/4 * 1.22))!important;}body.purin.ingame[data-skin] .hand8 .ball[data-value]{height:60px!important;}body.purin.ingame .mine8 .profile .emoteButton27{width:32px!important;height:32px!important;flex-basis:32px!important;}body.purin.ingame .mine8 .profile .profileTools352 button{width:29px!important;height:32px!important;}}
 @media(prefers-reduced-motion:reduce){.homeGlow367,.homeGo367:after,.hand8.active364,.side.ahead .sum,.exchangePreview .picked{animation:none!important;}}
 
-#loading367:after{content:"";position:absolute;left:16%;top:34%;width:18px;height:18px;background:#fffdf5;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:homeTwinkle367 2.5s ease-in-out infinite;pointer-events:none;}
+
 
 body.presenting367 .board8,body.presenting367 .hand8{pointer-events:none;}body.presenting367 .tile:not(.fxSettled) .side:not(:disabled){outline:none!important;box-shadow:none!important;}
+
+/* v387: common loading screen, no old Balloon Cup artwork. */
+#loading367{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:#fff3d5;color:#795038;opacity:1;transition:opacity .24s ease;touch-action:none;padding:24px;}
+#loading367 .loadPanel387{width:min(260px,80vw);display:grid;gap:14px;text-align:center;}
+#loading367 .loadPanel387 strong{font-size:22px;font-weight:900;}
+#loading367 .loadPanel387 span{font-size:13px;color:#936f54;}
+#loading367 .loadTrack367{position:relative;width:100%;height:8px;border-radius:999px;background:#ead7b5;overflow:hidden;}
+#loading367 .loadFill367{position:absolute;inset:0;overflow:hidden;border-radius:inherit;}
+#loading367 .loadFill367 i{display:block;width:100%;height:100%;background:#d6a05e;border-radius:inherit;transform-origin:left;}
+#loading367.done367{opacity:0;pointer-events:none;}
