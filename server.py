@@ -13,7 +13,42 @@ def start(g):
  g.pop('profile_cache374',None);g.pop('rank_before',None);g.pop('rank_after',None);g.pop('forfeit',None);g.pop('draw_reason',None)
  g.update(deck=[[c,n] for c,k in enumerate(counts) for n in range(1,k+1)],discard=[],bag=[c for c,k in enumerate(counts) for _ in range(k)],tiles=[],turn=random.randrange(2),cups=[-1]*5,cup_order=[[],[]],stock=[[0]*5 for _ in range(2)],winner=-1,phase='play',exchanged=False,log='비행 시작!',ready=[],events=[],seq=0,skin=random.randrange(6),scene=random.randrange(6),round_id=secrets.token_hex(8),visual_until=0,reaction374=[],reaction_seq374=0,reaction_at374=[-100,-100],left=[],trade_owner=-1)
  random.shuffle(g['deck']);random.shuffle(g['bag']);g['hands']=[[draw(g) for _ in range(8)] for _ in range(2)]
- for i in range(4):g['tiles'].append(dict(n=i+1,high=bool(i%2),cubes=[g['bag'].pop() for _ in range(i+1)],sides=[[],[]]))
+ for i in range(4):
+  g['tiles'].append(dict(n=i+1,high=bool(i%2),cubes=[],sides=[[],[]]))
+ refill_fields396(g)
+
+def refill_fields396(g,preferred=None):
+ # Reserve enough cards for BOTH sides of every active field. Keep rejected
+ # gems in the bag; retry empty fields after each completed field.
+ remaining=[n//2 for n in counts]
+ for t in g['tiles']:
+  for c in t['cubes']:remaining[c]-=1
+ order=list(range(len(g['tiles'])))
+ if preferred is not None:order.remove(preferred);order.insert(0,preferred)
+ for i in order:
+  t=g['tiles'][i]
+  if t['cubes'] or len(g['bag'])<t['n']:continue
+  capacity=remaining[:];chosen=[]
+  for j in range(len(g['bag'])-1,-1,-1):
+   c=g['bag'][j]
+   if capacity[c]>0:
+    chosen.append(j);capacity[c]-=1
+    if len(chosen)==t['n']:break
+  if len(chosen)!=t['n']:continue
+  t['cubes']=[g['bag'].pop(j) for j in chosen]
+  remaining=capacity
+
+def field_can_finish396(g):
+ # A first field can finish only with cards not locked on other fields.
+ # Count both hands and recyclable deck/discard, not just the current hand.
+ free=[0]*len(counts)
+ for pile in (g['deck'],g['discard'],*g['hands']):
+  for c in pile:free[c[0]]+=1
+ for t in g['tiles']:
+  if not t['cubes']:continue
+  missing=[2*t['cubes'].count(c)-sum(x[0]==c for side in t['sides'] for x in side) for c in range(len(counts))]
+  if all(0<=need<=available for need,available in zip(missing,free)):return True
+ return False
 def legal(t,s,c):return t['cubes'].count(c[0])>sum(x[0]==c[0] for x in t['sides'][s])
 def can(g,p):return any(legal(t,s,c) for t in g['tiles'] for s in range(2) for c in g['hands'][p])
 def claim(g,p,c,trade):
@@ -42,7 +77,7 @@ def move(g,p,a,d):
    v=[sum(c[1] for c in x) for x in t['sides']];w=p if v[0]==v[1] else int((v[1]>v[0])==t['high']);
    event(g,'reward',actor=w,tile=d['tile'],gems=t['cubes'][:],sums=v,sides=[x[:] for x in t['sides']])
    for c in t['cubes']:g['stock'][w][c]+=1
-   g['discard']+=t['sides'][0]+t['sides'][1];t['sides']=[[],[]];t['high']=not t['high'];t['cubes']=[g['bag'].pop() for _ in range(t['n'])] if len(g['bag'])>=t['n'] else [];g['log']=g['names'][w]+' 비행 승리!';g['phase']='claim';g['turn']=w;g['priority']=w;g['resume_turn']=1-w;g['passes']=0;g['trade_owner']=w;auto(g,w)
+   g['discard']+=t['sides'][0]+t['sides'][1];t['sides']=[[],[]];t['high']=not t['high'];t['cubes']=[];refill_fields396(g,d['tile']);g['log']=g['names'][w]+' 비행 승리!';g['phase']='claim';g['turn']=w;g['priority']=w;g['resume_turn']=1-w;g['passes']=0;g['trade_owner']=w;auto(g,w)
   c=draw(g)
   if c:g['hands'][p].append(c)
  elif a=='exchange':
@@ -81,9 +116,12 @@ def skip_claim(g):
   p=g['turn']
   if trade_options(g,p):return
   move(g,p,'done',{})
- if g['phase']=='play' and not any(t['cubes'] for t in g['tiles']):
-  # Defensive terminal state; a valid original game should already have three cups.
-  g['phase']='over';g['winner']=-1;g['draw_reason']='남은 경기장이 없어요.'
+ if g['phase']=='play' and not field_can_finish396(g):
+  # No complete field is reachable even if every unplaced card is exchanged.
+  # Preserve legitimate claim opportunities and never award rank for a draw.
+  g['phase']='over';g['winner']=-1
+  g['draw_reason']='더 이상 완성할 수 있는 경기장이 없어요.'
+  g['log']=g['draw_reason']
 def speed378(v):
  return float(v) if type(v) in (int,float) and v in (1,1.5,2) else 1.0
 def ai_delay378(g):return 1.2/speed378(g.get('ai_speed',1))
