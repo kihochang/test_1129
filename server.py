@@ -286,7 +286,7 @@ class H(SimpleHTTPRequestHandler):
    with lock:
     now=time.monotonic()
     for code,r in list(rooms.items()):
-     if now-r.get('last_seen',now)>86400:del rooms[code]
+     if now-r.get('last_seen',now)>=900:del rooms[code]
     if a.startswith("dv_"):out=dvserver.api(d)
     elif a=='test_rank':
      key=ranks31.account(d.get('account'));assert not any(key in r['accounts'] and r['phase'] in ('play','claim') for r in rooms.values());out=ranks31.test_rank(d.get('account'),d.get('pin'),d.get('delta'))
@@ -301,15 +301,17 @@ class H(SimpleHTTPRequestHandler):
      if a=='solo':
       g=rooms[code];g['ai_speed']=speed378(d.get('ai_speed',1));g['ai']=d.get('difficulty','normal');g['promotion']=d.get('promotion',0);assert g['ai'] in ranks31.MISSIONS[1:];assert type(g['promotion']) is int;assert not g['promotion'] or ranks31.eligible(ranks31.profile(g['accounts'][0]),g['promotion'],g['ai']);g['names'].append('구름이 AI');g['accounts'].append(None);g['tokens'].append(secrets.token_hex(16));start(g);g['ai_due']=time.monotonic()+ai_delay378(g)
     elif a=='join':
-     code=d['code'];g=rooms[code];assert len(g['names'])==1;g['last_seen']=now;account=ranks31.account(d.get('account'));assert account!=g['accounts'][0];assert not any(account in r['accounts'] and r['phase'] in ('wait','play','claim') for r in rooms.values());g['accounts'].append(account);token=secrets.token_hex(16);g['names'].append(str(d['name'])[:20]);g['tokens'].append(token);start(g);out={'code':code,'token':token}
+     code=d['code'];g=rooms[code];assert len(g['names'])==1;account=ranks31.account(d.get('account'));assert account!=g['accounts'][0];assert not any(account in r['accounts'] and r['phase'] in ('wait','play','claim') for r in rooms.values());g['accounts'].append(account);token=secrets.token_hex(16);g['names'].append(str(d['name'])[:20]);g['tokens'].append(token);start(g);g['last_seen']=now;out={'code':code,'token':token}
     else:
      g=rooms.get(d['code']);
      if g is None or d.get('token') not in g['tokens']:raise LookupError('room')
-     g['last_seen']=now;p=g['tokens'].index(d['token']);out={'me':p}
+     p=g['tokens'].index(d['token']);out={'me':p}
      if g.get('ai') and p==0 and 'ai_speed' in d:g['ai_speed']=speed378(d['ai_speed'])
      if a in ('reaction_send','reaction_state'):
       from reactions374 import reaction
-      payload=json.dumps(reaction(g,p,a=='reaction_send',d),ensure_ascii=False).encode();self.send_response(200);self.send_header('Content-Type','application/json; charset=utf-8');self.end_headers();self.wfile.write(payload);return
+      result=reaction(g,p,a=='reaction_send',d)
+      if a=='reaction_send':g['last_seen']=now
+      payload=json.dumps(result,ensure_ascii=False).encode();self.send_response(200);self.send_header('Content-Type','application/json; charset=utf-8');self.end_headers();self.wfile.write(payload);return
      if a=='rematch':
       assert g['phase']=='over' and not g.get('left');g['ready']=list(set(g['ready']+[p]));
       if g.get('ai') or len(g['ready'])==2:
@@ -329,6 +331,7 @@ class H(SimpleHTTPRequestHandler):
       assert g['phase'] not in ('wait','over') and g['turn']==p and time.monotonic()>=g.get('visual_until',0)
       if 'expected_seq' in d:assert d['expected_seq']==g['seq'] and d.get('round_id')==g['round_id']
       move(g,p,a,d)
+     if a!='state':g['last_seen']=now
      skip_claim(g)
      if g.get('ai') and g.get('turn')==1 and g['phase'] in ('play','claim'):
       if a!='state':g['ai_due']=time.monotonic()+ai_delay378(g)
@@ -354,4 +357,29 @@ class H(SimpleHTTPRequestHandler):
   except Exception:
    payload=json.dumps({'error':'요청을 처리할 수 없어요. 방 번호 또는 진행 상태를 확인하세요.'}).encode();self.send_response(400)
   self.send_header('Content-Type','application/json; charset=utf-8');self.end_headers();self.wfile.write(payload)
-if __name__=='__main__':ThreadingHTTPServer(('0.0.0.0',int(os.environ.get('PORT',8000))),H).serve_forever()
+def cleanup_idle_rooms():
+ with lock:
+  now=time.monotonic()
+  for registry,key in ((rooms,'last_seen'),(dvserver.rooms,'seen')):
+   for code,r in list(registry.items()):
+    if now-r.get(key,now)>=900:registry.pop(code,None)
+ with matgo_server.LOCK:
+  now=time.monotonic()
+  for code,r in list(matgo_server.ROOMS.items()):
+   if now-r['seen']>=900:matgo_server.ROOMS.pop(code,None)
+ with wg382.LOCK:
+  now=time.monotonic()
+  for code,r in list(wg382.ROOMS.items()):
+   if now-r['at']>=900:wg382.ROOMS.pop(code,None)
+ splendor_server.cleanup_idle_rooms()
+
+def cleanup_loop():
+ while True:
+  time.sleep(5)
+  try:cleanup_idle_rooms()
+  except Exception:
+   import traceback;traceback.print_exc()
+
+if __name__=='__main__':
+ threading.Thread(target=cleanup_loop,daemon=True,name='room-cleanup').start()
+ ThreadingHTTPServer(('0.0.0.0',int(os.environ.get('PORT',8000))),H).serve_forever()

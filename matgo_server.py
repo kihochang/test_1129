@@ -116,7 +116,7 @@ def turn(g,p,c):
     if not bomb and len(held)==3 and month(c) not in g['shakenMonths'][p]:
         g['shakenMonths'][p].append(month(c));shake=yield dict(type='shake',choices=[True,False],cards=held)
         if shake:g['shaken'][p]+=1;event(g,'흔들기',p)
-    g['hand'][p].remove(c)
+    hand_index=g['hand'][p].index(c);g['hand'][p].remove(c)
     if c>=48:
         bonus(g,p,c);replacement=draw(g,p)
         if replacement is not None:g['hand'][p].append(replacement)
@@ -130,10 +130,10 @@ def turn(g,p,c):
         for _ in range(len(held)-1):g['blank']-=1;g['hand'][p].append(g['blank'])
         collect(g,p,first+held);yield from cup(g,p);event(g,'폭탄',p);steal(g,p)
     elif c>=0:
-        picked=yield from match(g,p,c,first);g['floor'].append(c);event(g,'slap',p,ids=[c])
+        picked=yield from match(g,p,c,first);g['floor'].append(c);event(g,'slap',p,ids=[c],source='hand',hand_index=hand_index)
     d=draw(g,p)
     if d is not None:
-        other=[x for x in g['floor'] if month(x)==month(d)];g['floor'].append(d);event(g,'slap',p,ids=[d])
+        other=[x for x in g['floor'] if month(x)==month(d)];g['floor'].append(d);event(g,'slap',p,ids=[d],source='deck')
         if not bomb and c>=0 and month(d)==month(c):
             if len(first)==1:key='뻑';g['ppukOwner'][month(c)]=p
             elif len(first)==0:take=[c,d];key='쪽';steals=1
@@ -236,7 +236,7 @@ def api(d):
         a=d.get('action','');now=time.monotonic()
         # Expire abandoned rooms; no fabricated rewards.
         for code,g in list(ROOMS.items()):
-            if now-g['seen']>86400:del ROOMS[code]
+            if now-g['seen']>=900:del ROOMS[code]
         if a in ('profile','resume','recharge','create','join','solo'):
             key=ranks31.account(d.get('account'));w=wallet(key)
             if a=='profile':return w
@@ -261,7 +261,7 @@ def api(d):
                 if g['ai']:g['accounts'].append(None);g['names'].append(bot[0]+' AI');g['tokens'].append(None);g['money'].append(bot[1]);new_pick(g)
             g['seen']=now;return dict(code=code,token=token)
         g=ROOMS.get(str(d.get('code')));assert g and isinstance(d.get('token'),str) and d['token'] in g['tokens'],'방 연결이 만료됐어요.'
-        p=g['tokens'].index(d['token']);g['seen']=now
+        p=g['tokens'].index(d['token'])
         if g['ai'] and p==0 and d.get('ai_speed') in (.5,1,1.5,2):g['speed']=d['ai_speed']
         if a=='leave':
             if g['phase'] in ('play','choice'):finish(g,1-p,True)
@@ -282,4 +282,5 @@ def api(d):
             assert g['phase'] in ('play','choice') and type(d['index']) is int and 0<=d['index']<11
             last=g.setdefault('reaction_at',[-100,-100]);assert now-last[p]>=3;last[p]=now;event(g,'reaction',p,index=d['index'])
         else:raise ValueError('알 수 없는 요청')
+        if a!='state':g['seen']=now
         out=snapshot(g,p);out['left']=g['left'];return copy.deepcopy(out)

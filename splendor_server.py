@@ -103,7 +103,7 @@ def route(peer, data):
                 else:
                     code = ''.join(secrets.choice('0123456789') for _ in range(6))
                     while code in ROOMS: code = ''.join(secrets.choice('0123456789') for _ in range(6))
-                    ROOMS[code] = {'host':peer,'guest':None,'started':False}
+                    ROOMS[code] = {'host':peer,'guest':None,'started':False,'seen':time.monotonic(),'view_seq':None}
                     peer.code, peer.role = code, 'host'
                     deliveries.append((peer, {'type':'room','code':code}))
             else:
@@ -111,23 +111,42 @@ def route(peer, data):
                 if not room or room['guest'] or room['started']:
                     deliveries.append((peer, {'type':'error','message':'입장 가능한 방이 없습니다.'}))
                 else:
-                    peer.code, peer.role = code, 'guest'; room['guest'] = peer
+                    peer.code, peer.role = code, 'guest'; room['guest'] = peer; room['seen']=time.monotonic()
                     deliveries.extend([(peer, {'type':'paired','code':code}), (room['host'], {'type':'paired','code':code,'hero':hero,'profile':profile})])
         else:
             room = ROOMS.get(peer.code)
             if not room: return
             if kind == 'emote' and room['started'] and type(data.get('id')) is int and 0 <= data['id'] <= 10:
                 other = room['guest'] if peer.role == 'host' else room['host']
-                if other: deliveries.append((other, {'type':'emote','id':data['id']}))
+                if other: room['seen']=time.monotonic();deliveries.append((other, {'type':'emote','id':data['id']}))
             elif peer.role == 'host' and kind in HOST_TYPES:
                 if kind == 'begin':
                     if not room['guest'] or room['started']: return
                     if not isinstance(data.get('view'), dict): return
-                    room['started'] = True
-                if room['started'] and room['guest']: deliveries.append((room['guest'], data))
+                    room['started'] = True; room['seen']=time.monotonic()
+                if room['started'] and room['guest'] and isinstance(data.get('view'),dict):
+                    seq=data['view'].get('seq')
+                    if type(seq) is int and seq!=room['view_seq']:room['view_seq']=seq;room['seen']=time.monotonic()
+                    deliveries.append((room['guest'], data))
             elif peer.role == 'guest' and kind in GUEST_TYPES and room['started']:
-                deliveries.append((room['host'], data))
+                if isinstance(data.get('action'),dict) and type(data.get('seq')) is int and data['seq']==room['view_seq']:
+                    deliveries.append((room['host'], data))
     for target, message in deliveries: target.send(message)
+
+
+def cleanup_idle_rooms():
+    expired=[]
+    with LOCK:
+        now=time.monotonic()
+        for code,room in list(ROOMS.items()):
+            if now-room['seen']>=900:expired.append(ROOMS.pop(code))
+    for room in expired:
+        for peer in (room['host'],room['guest']):
+            if not peer:continue
+            peer.send({'type':'expired','message':'15분 동안 활동이 없어 방이 만료되었어요.'})
+            peer.closed=True
+            try:peer.socket.shutdown(socket.SHUT_RDWR)
+            except OSError:pass
 
 
 def websocket(handler):
@@ -164,7 +183,9 @@ def websocket(handler):
     finally:
         stop.set(); peer.closed = True
         with LOCK:
-            room = ROOMS.pop(peer.code, None)
+            room = ROOMS.get(peer.code)
+            if room and peer in (room['host'],room['guest']):ROOMS.pop(peer.code,None)
+            else:room=None
         if room:
             other = room['guest'] if peer.role == 'host' else room['host']
             if other: other.send({'type':'left'})

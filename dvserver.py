@@ -120,24 +120,31 @@ def api(d):
  if a in ('create','solo','join'):
   k=ranks.account(d['account']);name=str(d.get('name') or '탐정')[:20];token=secrets.token_hex(16)
   if a=='join':
-   code=d['code'];g=rooms[code];assert g['phase']=='wait' and k not in g['accounts'];g['accounts'].append(k);g['names'].append(name);g['tokens'].append(token);g['profiles'].append(ranks.profile(k));start(g)
+   code=d['code'];g=rooms[code];
+   if time.monotonic()-g['seen']>=900:rooms.pop(code,None);raise LookupError('room')
+   assert g['phase']=='wait' and k not in g['accounts'];g['accounts'].append(k);g['names'].append(name);g['tokens'].append(token);g['profiles'].append(ranks.profile(k));start(g);g['seen']=time.monotonic()
   else:
    for c in list(rooms):
-    if time.monotonic()-rooms[c]['seen']>7200:del rooms[c]
+    if time.monotonic()-rooms[c]['seen']>=900:del rooms[c]
    code=str(random.randrange(100000,1000000))
    while code in rooms:code=str(random.randrange(100000,1000000))
    g=rooms[code]=dict(accounts=[k],names=[name],tokens=[token],profiles=[ranks.profile(k)],phase='wait',seen=time.monotonic())
    if a=='solo':
     g['ai']=d.get('difficulty','normal');assert g['ai'] in levels;g['promotion']=d.get('promotion',0);assert type(g['promotion']) is int and (not g['promotion'] or ranks.eligible(ranks.profile(k),g['promotion'],g['ai']));g['accounts'].append(None);g['names'].append('AI');g['tokens'].append(secrets.token_hex(16));g['profiles'].append(ranks.profile(None,g['ai']));start(g)
   return dict(code=code,token=token)
- g=rooms[d['code']];p=g['tokens'].index(d['token']);g['seen']=time.monotonic()
+ g=rooms.get(d['code'])
+ if not g or d.get('token') not in g['tokens']:raise LookupError('room')
+ if time.monotonic()-g['seen']>=900:rooms.pop(d['code'],None);raise LookupError('room')
+ p=g['tokens'].index(d['token'])
  if a in ('reaction_send','reaction_state'):
   from reactions374 import reaction
-  return reaction(g,p,a=='reaction_send',d)
+  result=reaction(g,p,a=='reaction_send',d)
+  if a=='reaction_send':g['seen']=time.monotonic()
+  return result
  if a!='state':
   if 'expected_round' in d:
    assert d['expected_round']==g.get('round_id') and d.get('expected_phase')==g['phase'] and d.get('expected_turn')==g.get('turn') and d.get('expected_log')==len(g.get('log',[])) and d.get('expected_pending')==g.get('pending',[None,None])[p]
-  move(g,p,a,d)
+  move(g,p,a,d);g['seen']=time.monotonic()
  if g['phase']=='closed':
   rooms.pop(d['code'],None);return dict(phase='closed',me=p)
  if g['phase']!='wait':tick(g)
