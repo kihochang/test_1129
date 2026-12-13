@@ -1,0 +1,15 @@
+민정이의 놀이터 v3.9.6 — 폼푸 맞고 통합
+기준: test_1129.zip (v3.9.5), minjeong_matgo_preview_v11.html
+
+신규 파일: matgo.html, matgo_server.py, art/matgo396.js, art/matgo396.css, art/matgo-thumb396.webp
+수정 파일: index.html, server.py
+삭제 파일: outbreak.html, art/outbreak-thumb395.webp, nightfall.html, nightfall_server.py, art/nightfall*.css, art/nightfall*.js, art/nightfall-thumb384.webp
+기존 5종 게임의 나머지 파일은 원본과 동일합니다.
+
+실행: 기존 Python 서버를 그대로 사용합니다. python server.py (기본 포트 8000, 기존 PORT/DATABASE_URL/RANK_DB 설정 유지). GitHub Pages 단독 정적 호스팅은 대전을 실행할 수 없습니다. 서버와 동일한 도메인에서 접속해야 합니다.
+기존 Git 프로젝트에 덮어쓸 때 위 삭제 파일도 명시적으로 제거하고 커밋하세요. .git, 테스트 데이터베이스, __pycache__는 제공 ZIP에 포함하지 않습니다. 기존 운영 DB는 삭제하지 마세요. 서버가 matgo_wallet 및 matgo_results 테이블을 자동 생성합니다.
+
+맞고: 기존 닉네임 및 rankAccount31 계정 식별자 사용. 랭크/티어는 이번 버전에서 제외. AI/온라인 승패 횟수 및 맞고 가상 재화는 별도 서버 DB 저장. 초기 10만원, 올인 시 무료 충전 3회/일(한국 날짜), 난이도별 기존 판돈 및 입장금 유지. 온라인은 6자리 코드 초대 방식. 서버는 상대 손패와 덱을 전송하지 않으며 턴과 선택을 검증하고 정산합니다. 서버 재시작 시 진행 중 방은 사라집니다(보유금 및 완료 정산은 유지).
+기존 v0.11의 화투 50장, 연출 23종, 효과음 및 BGM, 이모티콘 데이터 그대로 유지. 이전 버전에서 사용했던 임시 합성음도 그대로 유지했습니다. 타이틀 및 썸네일은 기존 폼푸 이미지와 화투를 활용해 구성했습니다. 게임 엔진을 서버로 옮겨 두 모드를 공통 처리하며, 카드 애니메이션은 서버 이벤트에 맞춰 표시합니다(독립 HTML v0.11과 타이밍/세부 동작이 완전히 같지는 않습니다).
+
+QA: Python 문법/JS 문법 확인, 온라인 엔진 40판 무작위 플레이, AI 5단계 각 1판, 지갑 정산 및 무료충전 3회 제한 검증. 로컬 HTTP에서 신규 게임/리소스/기존 5종 주소 200, 삭제 주소 404 확인. Chromium의 직접 로컬 URL 접근 제한으로 브라우저 시험은 HTML/CSS/JS 인라인 주입 및 로컬 HTTP API 브리지 방식으로 수행: 독립 브라우저 화면 2개 온라인 1판, AI 1판 정산까지 확인, JS 오류 0건(테스트 시간 단축을 위해 연출 애니메이션은 생략). 실제 배포 환경, iPhone Safari 실기기, 모든 특수 상황의 시각/청각 재생, 기존 게임 5종 전체 플레이는 미검증.

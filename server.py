@@ -4,6 +4,7 @@ import ranks31
 import dvserver
 import wall_go_server as wg382
 import splendor_server
+import matgo_server
 os.chdir(os.path.dirname(__file__))
 rooms={}; lock=threading.Lock(); counts=[13,11,9,7,5]; targets=[7,6,5,4,3]
 def draw(g):
@@ -258,7 +259,7 @@ class H(SimpleHTTPRequestHandler):
   if path in ('/','/balloon-cup.html','/davinci-code.html','/pudding-tower.html'):
    self.path='/index.html';return True
   if path=='/wall-go-v9.html':self.path='/wall-go.html';return True
-  return path in ('/index.html','/wall-go.html','/outbreak.html','/splendor.html','/purin.svg','/manifest.webmanifest') or path.startswith('/art/')
+  return path in ('/index.html','/wall-go.html','/matgo.html','/splendor.html','/purin.svg','/manifest.webmanifest') or path.startswith('/art/')
  def send(self,obj,status=200):return wg382.Handler.send(self,obj,status)
  def do_GET(self):
   if self.path.split('?',1)[0]=='/sp/ws':return splendor_server.websocket(self)
@@ -269,6 +270,16 @@ class H(SimpleHTTPRequestHandler):
   if not self.route_page382():self.send_error(404);return
   super().do_HEAD()
  def do_POST(self):
+  if self.path.split('?',1)[0]=='/matgo/api':
+   try:
+    size=int(self.headers.get('Content-Length','0'))
+    if not 0<size<=32768:raise ValueError('요청 크기 오류')
+    return self.send(matgo_server.api(json.loads(self.rfile.read(size))))
+   except (AssertionError,ValueError,KeyError,LookupError) as e:
+    return self.send({'error':str(e) if str(e) and not isinstance(e,KeyError) else '방 번호 또는 진행 상태를 확인하세요.'},400)
+   except Exception:
+    import traceback;traceback.print_exc()
+    return self.send({'error':'맞고 서버 오류'},500)
   if self.path.split('?',1)[0] in ('/wg/create','/wg/join','/wg/action','/wg/reaction'):return wg382.Handler.do_POST(self)
   try:
    d=json.loads(self.rfile.read(int(self.headers['Content-Length'])));a=d['action']
