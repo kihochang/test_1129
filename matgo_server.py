@@ -37,19 +37,22 @@ def score(g,p):
 
 def mission():
     options=[dict(name=n,type='combo',key=k,mult=m) for n,k,m in [('홍단 완성','hong',3),('청단 완성','cheong',3),('초단 완성','cho',3),('고도리 완성','god',5)]]
-    options += [dict(name=n,type='count',key=k,n=v,mult=m) for n,k,v,m in [('광 3장 모으기','g',3,3),('열끗 5장 모으기','a',5,2),('띠 5장 모으기','r',5,2),('피 10장 모으기','p',10,2)]]
-    c=random.randrange(48)
-    return random.choice(options+[dict(name='무조건 승리',type='win',mult=2),dict(name=f'{month(c)}월 지정패 획득',type='card',id=c,mult=2),dict(name='지정패 선착순',type='first',id=c,mult=3),dict(name='쿵짝 2회',type='match',n=2,mult=3)])
+    m=random.randrange(1,13)
+    ids=random.sample([c for c in range(48) if KINDS[c//4][c%4] in 'GAR'],3)
+    return random.choice(options+[dict(name=f'{m}월 패 4장',type='cards',ids=list(range((m-1)*4,m*4)),mult=3),dict(name='지정패 3장',type='cards',ids=ids,mult=3),dict(name='쿵짝 2회',type='match',n=2,mult=3),dict(name='뻑 2회',type='ppuk',n=2,mult=3),dict(name='무조건 승리',type='win',mult=2)])
 
 def event(g,key,p=None,**extra):
     g['seq']+=1;g['events'].append(dict(seq=g['seq'],key=key,p=p,**extra));g['events']=g['events'][-100:]
 
 def check_mission(g,p,win=False):
     m=g['mission'];s=score(g,p);t=m['type']
-    ok=bool(s[m['key']]) if t=='combo' else s[m['key']]>=m['n'] if t=='count' else m['id'] in g['cap'][p] if t=='card' else (g['missionFirst']==p or g['missionFirst'] is None and m['id'] in g['cap'][p]) if t=='first' else g['matches'][p]>=m['n'] if t=='match' else win
-    if ok and not g['missionDone'][p]:
-        if t=='first':g['missionFirst']=p
-        g['missionDone'][p]=True;event(g,'미션 성공',p)
+    if t=='combo':ok=bool(s[m['key']])
+    elif t=='cards':ok=all(c in g['cap'][p] for c in m['ids'])
+    elif t=='match':ok=g['matches'][p]>=m['n']
+    elif t=='ppuk':ok=g['ppuks'][p]>=m['n']
+    else:ok=win
+    if ok and not g['missionDone'][p]:event(g,'미션 성공',p)
+    g['missionDone'][p]=ok
 
 def finish(g,p,forfeit=False):
     if g['phase']=='over':return
@@ -77,7 +80,7 @@ def finish(g,p,forfeit=False):
 def steal(g,p):
     candidates=[c for c in g['cap'][1-p] if kind(g,c)=='P']
     if candidates:
-        c=min(candidates,key=pi);g['cap'][1-p].remove(c);g['cap'][p].append(c);event(g,'collect',p,ids=[c])
+        c=min(candidates,key=pi);g['cap'][1-p].remove(c);g['cap'][p].append(c);event(g,'collect',p,ids=[c]);check_mission(g,p);check_mission(g,1-p)
 
 def collect(g,p,cs):
     cs=list(dict.fromkeys(cs));g['floor']=[c for c in g['floor'] if c not in cs];g['cap'][p].extend(cs)
@@ -120,7 +123,7 @@ def turn(g,p,c):
     if c>=48:
         bonus(g,p,c);replacement=draw(g,p)
         if replacement is not None:g['hand'][p].append(replacement)
-        check_mission(g,p)
+        check_mission(g,p);check_mission(g,1-p)
         if not g['hand'][p]:end_turn(g,p)
         else:g['phase']='play';g['due']=time.monotonic()+.65/g.get('speed',1)
         return
@@ -135,7 +138,7 @@ def turn(g,p,c):
     if d is not None:
         other=[x for x in g['floor'] if month(x)==month(d)];g['floor'].append(d);event(g,'slap',p,ids=[d],source='deck')
         if not bomb and c>=0 and month(d)==month(c):
-            if len(first)==1:key='뻑';g['ppukOwner'][month(c)]=p
+            if len(first)==1:key='뻑';g['ppukOwner'][month(c)]=p;g['ppuks'][p]+=1
             elif len(first)==0:take=[c,d];key='쪽';steals=1
             elif len(first)==2:take=first+[c,d];key='따닥';steals=1
         else:
@@ -150,7 +153,7 @@ def turn(g,p,c):
     if take:collect(g,p,take);yield from cup(g,p)
     for _ in range(steals):steal(g,p)
     if not g['floor'] and (take or bomb) and g['deck']:event(g,'싹쓸이',p);steal(g,p)
-    check_mission(g,p);now=score(g,p)
+    check_mission(g,p);check_mission(g,1-p);now=score(g,p)
     if now['total']>=7 and now['base']>g['lastGo'][p]:
         go=(yield dict(type='go',choices=[True,False],points=now['total'])) if g['hand'][p] and any(g['hand']) else False
         if go:g['go'][p]+=1;g['lastGo'][p]=now['base'];event(g,'고',p)
@@ -181,7 +184,7 @@ def deal(g,first,mult=1):
     d=list(range(50));random.shuffle(d);floor=[];bs=[]
     while len(floor)<8:
         c=d.pop();(bs if c>=48 else floor).append(c)
-    g.update(phase='play',round_id=secrets.token_hex(16),round=g.get('round',0)+1,first=first,turn=first,floor=floor,hand=[d[:10],d[10:20]],deck=d[20:],cap=[[],[]],go=[0,0],lastGo=[-1,-1],cup=False,cupDecided=False,mission=mission(),missionDone=[False,False],missionFirst=None,matches=[0,0],shaken=[0,0],bombs=[0,0],shakenMonths=[[],[]],ppukOwner={},blank=-100,chongtong=None,drawMultiplier=mult,winner=None,result=None,pending=None,initialBonus=bs,ready=[],due=time.monotonic()+.7)
+    g.update(phase='play',round_id=secrets.token_hex(16),round=g.get('round',0)+1,first=first,turn=first,floor=floor,hand=[d[:10],d[10:20]],deck=d[20:],cap=[[],[]],go=[0,0],lastGo=[-1,-1],cup=False,cupDecided=False,mission=mission(),missionDone=[False,False],missionFirst=None,matches=[0,0],ppuks=[0,0],shaken=[0,0],bombs=[0,0],shakenMonths=[[],[]],ppukOwner={},blank=-100,chongtong=None,drawMultiplier=mult,winner=None,result=None,pending=None,initialBonus=bs,ready=[],due=time.monotonic()+.7)
     event(g,'deal',first);g['gen']=opening(g);advance(g,new=True)
 
 def new_pick(g):
@@ -220,7 +223,7 @@ def bot_step(g):
 
 def snapshot(g,p):
     out={k:g[k] for k in ('phase','names','money','ai','level','stake','minimum','seq','events','ready') if k in g};out['me']=p
-    for k in ('round_id','round','first','turn','floor','cap','go','lastGo','cup','mission','missionDone','missionFirst','matches','shaken','bombs','drawMultiplier','winner','result','chongtong'):
+    for k in ('round_id','round','first','turn','floor','cap','go','lastGo','cup','mission','missionDone','missionFirst','matches','ppuks','shakenMonths','shaken','bombs','drawMultiplier','winner','result','chongtong'):
         if k in g:out[k]=g[k]
     if g['phase']=='pick':out.update(picks=g['picks'],picked=g['picks'][p] is not None)
     if g['phase']=='reveal':out['reveal']=g['reveal']
