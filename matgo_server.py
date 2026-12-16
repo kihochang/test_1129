@@ -103,6 +103,41 @@ def check_mission(g,p,win=False):
     if ok and not g['missionDone'][p]:event(g,'미션 성공',p)
     g['missionDone'][p]=ok
 
+# Special rules use actual stake-value bonuses, recorded separately and exactly once.
+SPECIAL_BONUSES = {'첫뻑':7,'2연뻑':14,'3연뻑':21,'첫따닥':7}
+
+def special_bonus(g,p,key):
+    points=SPECIAL_BONUSES[key]
+    marker=f"{g['round_id']}:bonus:{p}:{key}"
+    amount=min(g['money'][1-p],points*g['stake'])
+    with ranks31.db() as c:
+        if not ranks31.execute(c,'INSERT INTO matgo_results(id) VALUES (?) ON CONFLICT DO NOTHING',(marker,)).rowcount:return
+        for i,account in enumerate(g['accounts']):
+            if account is not None:
+                ranks31.execute(c,'UPDATE matgo_wallet SET money=money+? WHERE id=?',(amount if i==p else -amount,account))
+    g['money'][p]+=amount;g['money'][1-p]-=amount
+    g['specialPaid'][p]+=amount
+    event(g,key,p,points=points,amount=amount)
+
+def special_turn(g,p,key,acquired):
+    # Count completed personal turns, not polling, bonus-card replacements or choices.
+    g['turnCount'][p]+=1
+    n=g['turnCount'][p]
+    g['emptyStreak'][p]=0 if acquired else g['emptyStreak'][p]+1
+    g['ppukStreak'][p]=g['ppukStreak'][p]+1 if key=='뻑' else 0
+    label=key
+    if key=='뻑' and n<=3 and g['ppukStreak'][p]==n:
+        label=('첫뻑','2연뻑','3연뻑')[n-1]
+        special_bonus(g,p,label)
+    elif key=='따닥' and n==1:
+        label='첫따닥';special_bonus(g,p,label)
+    elif key:event(g,key,p)
+    if key=='뻑' and g['ppuks'][p]>=3:
+        g['specialWin']='삼뻑 승리';event(g,'삼뻑 승리',p);finish(g,p);return True
+    if g['emptyStreak'][p]>=5:
+        g['specialWin']='허당';event(g,'허당',p);finish(g,p);return True
+    return False
+
 def finish(g,p,forfeit=False):
     if g['phase']=='over':return
     result=None
@@ -111,11 +146,12 @@ def finish(g,p,forfeit=False):
         def mul(n,label):
             nonlocal factor
             if n>1: factor*=n;details.append(f'{label} ×{n}')
-        if not forfeit:
+        if not forfeit and not g.get('specialWin'):
             mul(2**max(0,g['go'][p]-2),'고');mul(2 if a['p']>=10 and 0<b['p']<=7 else 1,'피박');mul(2 if a['g']>=3 and b['g']==0 else 1,'광박');mul(2 if a['a']>=7 else 1,'멍박');mul(2 if g['go'][1-p] else 1,'고박');mul(g['drawMultiplier'],'나가리');mul(2**g['bombs'][p],'폭탄');mul(2**g['shaken'][p],'흔들기');mul(g['mission']['mult'] if g['missionDone'][p] else 1,'미션')
-        points=max(7,a['total']) if forfeit else 7 if g.get('chongtong')==p else a['total']
-        amount=min(g['money'][1-p],points*factor*g['stake']);amount=0 if not forfeit and not g['cap'][1-p] and g.get('chongtong') is None else amount
-        result=dict(points=points,factor=factor,details=details,amount=amount,forfeit=forfeit)
+        points=max(7,a['total']) if forfeit else 7 if g.get('chongtong')==p or g.get('specialWin') else a['total']
+        if g.get('specialWin'):details.append(g['specialWin'])
+        amount=min(g['money'][1-p],points*factor*g['stake']);amount=0 if not forfeit and not g['cap'][1-p] and g.get('chongtong') is None and not g.get('specialWin') else amount
+        result=dict(points=points,factor=factor,details=details,amount=amount,forfeit=forfeit,special=g.get('specialWin'),bonus=g.get('specialPaid',[0,0])[:])
         with ranks31.db() as c:
             if ranks31.execute(c,'INSERT INTO matgo_results(id) VALUES (?) ON CONFLICT DO NOTHING',(g['round_id'],)).rowcount:
                 for i,key in enumerate(g['accounts']):
@@ -176,6 +212,7 @@ def turn(g,p,c):
         if not g['hand'][p]:end_turn(g,p)
         else:g['phase']='play';g['due']=time.monotonic()+.65/g.get('speed',1)
         return
+    cap_before=len(g['cap'][p])
     picked=[];take=[];steals=0;key=None
     if bomb:
         g['bombs'][p]+=1;g['hand'][p]=[x for x in g['hand'][p] if x not in held]
@@ -187,7 +224,9 @@ def turn(g,p,c):
     if d is not None:
         other=[x for x in g['floor'] if month(x)==month(d)];g['floor'].append(d);event(g,'slap',p,ids=[d],source='deck')
         if not bomb and c>=0 and month(d)==month(c):
-            if len(first)==1:key='뻑';g['ppukOwner'][month(c)]=p;g['ppuks'][p]+=1
+            if len(first)==1:
+                if g['hand'][p]:key='뻑';g['ppukOwner'][month(c)]=p;g['ppuks'][p]+=1
+                else:take=first+[c,d]
             elif len(first)==0:take=[c,d];key='쪽';steals=1
             elif len(first)==2:take=first+[c,d];key='따닥';steals=1
         else:
@@ -198,11 +237,12 @@ def turn(g,p,c):
                 own=g['ppukOwner'].pop(mon,None)==p;steals+=2 if own else 1;key='자뻑' if own else '뻑 먹기'
             if not bomb and c>=0 and first and d in take:g['matches'][p]+=1
     elif not bomb and c>=0 and first:take=[c]+picked
-    if key:event(g,key,p)
     if take:collect(g,p,take);yield from cup(g,p)
     for _ in range(steals):steal(g,p)
     if not g['floor'] and (take or bomb) and g['deck']:event(g,'싹쓸이',p);steal(g,p)
-    check_mission(g,p);check_mission(g,1-p);now=score(g,p)
+    check_mission(g,p);check_mission(g,1-p)
+    if special_turn(g,p,key,len(g['cap'][p])>cap_before):return
+    now=score(g,p)
     if now['total']>=7 and now['base']>g['lastGo'][p]:
         go=(yield dict(type='go',choices=[True,False],points=now['total'])) if g['hand'][p] and any(g['hand']) else False
         if go:g['go'][p]+=1;g['lastGo'][p]=now['base'];event(g,'고',p)
@@ -233,7 +273,7 @@ def deal(g,first,mult=1):
     d=list(range(50));random.shuffle(d);floor=[];bs=[]
     while len(floor)<8:
         c=d.pop();(bs if c>=48 else floor).append(c)
-    g.update(phase='play',round_id=secrets.token_hex(16),round=g.get('round',0)+1,first=first,turn=first,floor=floor,hand=[d[:10],d[10:20]],deck=d[20:],cap=[[],[]],go=[0,0],lastGo=[-1,-1],cup=False,cupDecided=False,mission=mission(),missionDone=[False,False],missionFirst=None,matches=[0,0],ppuks=[0,0],shaken=[0,0],bombs=[0,0],shakenMonths=[[],[]],ppukOwner={},blank=-100,chongtong=None,drawMultiplier=mult,winner=None,result=None,pending=None,initialBonus=bs,ready=[],due=time.monotonic()+.7)
+    g.update(phase='play',round_id=secrets.token_hex(16),round=g.get('round',0)+1,first=first,turn=first,floor=floor,hand=[d[:10],d[10:20]],deck=d[20:],cap=[[],[]],go=[0,0],lastGo=[-1,-1],cup=False,cupDecided=False,mission=mission(),missionDone=[False,False],missionFirst=None,matches=[0,0],ppuks=[0,0],ppukStreak=[0,0],emptyStreak=[0,0],turnCount=[0,0],specialPaid=[0,0],specialWin=None,shaken=[0,0],bombs=[0,0],shakenMonths=[[],[]],ppukOwner={},blank=-100,chongtong=None,drawMultiplier=mult,winner=None,result=None,pending=None,initialBonus=bs,ready=[],due=time.monotonic()+.7)
     event(g,'deal',first);g['gen']=opening(g);advance(g,new=True)
 
 def new_pick(g):
@@ -272,7 +312,7 @@ def bot_step(g):
 
 def snapshot(g,p):
     out={k:g[k] for k in ('phase','names','money','ai','level','stake','minimum','seq','events','ready','skins') if k in g};out['me']=p
-    for k in ('round_id','round','first','turn','floor','cap','go','lastGo','cup','mission','missionDone','missionFirst','matches','ppuks','shakenMonths','shaken','bombs','drawMultiplier','winner','result','chongtong'):
+    for k in ('round_id','round','first','turn','floor','cap','go','lastGo','cup','mission','missionDone','missionFirst','matches','ppuks','ppukStreak','emptyStreak','turnCount','specialPaid','specialWin','shakenMonths','shaken','bombs','drawMultiplier','winner','result','chongtong'):
         if k in g:out[k]=g[k]
     if g['phase']=='pick':out.update(picks=g['picks'],picked=g['picks'][p] is not None)
     if g['phase']=='reveal':out['reveal']=g['reveal']
@@ -282,6 +322,17 @@ def snapshot(g,p):
     return out
 
 def active(key):return any(key in g['accounts'] and g['phase']!='closed' and not g.get('left') for g in ROOMS.values())
+
+def _expire_rooms():
+    while True:
+        time.sleep(15)
+        with LOCK:
+            now=time.monotonic()
+            for code,g in list(ROOMS.items()):
+                if now-g['seen']>=900:
+                    del ROOMS[code]
+
+threading.Thread(target=_expire_rooms,name='matgo-room-expiry',daemon=True).start()
 
 def api(d):
     with LOCK:
