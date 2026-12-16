@@ -203,7 +203,11 @@ def turn(g,p,c):
         bomb=yield dict(type='bomb',choices=[True,False],cards=held)
     if not bomb and len(held)==3 and month(c) not in g['shakenMonths'][p]:
         g['shakenMonths'][p].append(month(c));shake=yield dict(type='shake',choices=[True,False],cards=held)
-        if shake:g['shaken'][p]+=1;event(g,'흔들기',p)
+        if shake:
+            g['shaken'][p]+=1
+            event(g,'흔들기',p,ids=held,hand_indices=[g['hand'][p].index(x) for x in held])
+    if bomb:
+        event(g,'bombFlight',p,ids=held,hand_indices=[g['hand'][p].index(x) for x in held])
     hand_index=g['hand'][p].index(c);g['hand'][p].remove(c)
     if c>=48:
         bonus(g,p,c);replacement=draw(g,p)
@@ -217,7 +221,7 @@ def turn(g,p,c):
     if bomb:
         g['bombs'][p]+=1;g['hand'][p]=[x for x in g['hand'][p] if x not in held]
         for _ in range(len(held)-1):g['blank']-=1;g['hand'][p].append(g['blank'])
-        collect(g,p,first+held);yield from cup(g,p);event(g,'폭탄',p);steal(g,p)
+        collect(g,p,first+held);yield from cup(g,p);event(g,'폭탄',p,flight=True);steal(g,p)
     elif c>=0:
         picked=yield from match(g,p,c,first);g['floor'].append(c);event(g,'slap',p,ids=[c],source='hand',hand_index=hand_index)
     d=draw(g,p)
