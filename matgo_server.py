@@ -1,5 +1,5 @@
 """Server-authoritative matgo. Shares the playground account identity, not its ranks."""
-import random, secrets, time, threading, datetime, copy
+import random, secrets, time, threading, datetime, copy, os, hmac, re, hashlib
 from zoneinfo import ZoneInfo
 import ranks31
 
@@ -16,10 +16,59 @@ def wallet(key, conn=None):
     ranks31.execute(conn,'INSERT INTO matgo_wallet(id,money,day) VALUES (?,?,?) ON CONFLICT DO NOTHING',(key,INITIAL,day()))
     ranks31.execute(conn,'UPDATE matgo_wallet SET day=?,charges=0 WHERE id=? AND day<>?', (day(),key,day()))
     r=ranks31.execute(conn,'SELECT money,charges,ai,versus,losses FROM matgo_wallet WHERE id=?',(key,)).fetchone()
-    return dict(zip(('money','charges','ai','versus','losses'),r))
+    out=dict(zip(('money','charges','ai','versus','losses'),r))
+    out['owned']={str(i):n for i,n in ranks31.execute(conn,'SELECT skin,qty FROM matgo_skins WHERE id=?',(key,)).fetchall()}
+    equipped=ranks31.execute(conn,'SELECT skin FROM matgo_equipped WHERE id=?',(key,)).fetchone()
+    out['equipped']=equipped[0] if equipped and str(equipped[0]) in out['owned'] else -1
+    admin=os.getenv('MATGO_ADMIN_ACCOUNT','')
+    out['admin']=bool(admin and os.getenv('MATGO_ADMIN_SECRET') and hmac.compare_digest(hashlib.sha256(admin.encode()).hexdigest(),key))
+    return out
 with ranks31.db() as c:
     ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_wallet (id TEXT PRIMARY KEY,money BIGINT NOT NULL,day TEXT NOT NULL,charges INTEGER NOT NULL DEFAULT 0,ai INTEGER NOT NULL DEFAULT 0,versus INTEGER NOT NULL DEFAULT 0,losses INTEGER NOT NULL DEFAULT 0)')
     ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_results (id TEXT PRIMARY KEY)')
+    ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_skins (id TEXT NOT NULL,skin INTEGER NOT NULL,qty INTEGER NOT NULL DEFAULT 1,PRIMARY KEY(id,skin))')
+    ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_equipped (id TEXT PRIMARY KEY,skin INTEGER NOT NULL)')
+    ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_packs (id TEXT NOT NULL,request TEXT NOT NULL,skin INTEGER NOT NULL,PRIMARY KEY(id,request))')
+
+PACK_PRICE = 30000
+SKIN_RANGES = ((0,10,35),(10,20,20),(20,28,25),(28,33,15),(33,36,5))
+
+def draw_skin():
+    roll=secrets.randbelow(100)
+    for start,end,weight in SKIN_RANGES:
+        if roll<weight:return start+secrets.randbelow(end-start)
+        roll-=weight
+    raise RuntimeError('invalid skin weights')
+
+def skin_action(a,d,key):
+    # Same account identity as the existing wallet; purchases are disabled in active rooms.
+    assert not active(key),'대결방을 나간 뒤 이용해 주세요.'
+    with ranks31.db() as c:
+        w=wallet(key,c)
+        if a=='skin_buy':
+            request=d.get('request','')
+            assert isinstance(request,str) and re.fullmatch(r'[a-f0-9]{32}',request),'잘못된 구매 요청'
+            prior=ranks31.execute(c,'SELECT skin FROM matgo_packs WHERE id=? AND request=?',(key,request)).fetchone()
+            if prior:return dict(skin=prior[0],profile=w)
+            skin=draw_skin()
+            inserted=ranks31.execute(c,'INSERT INTO matgo_packs(id,request,skin) VALUES (?,?,?) ON CONFLICT DO NOTHING',(key,request,skin)).rowcount
+            if not inserted:
+                prior=ranks31.execute(c,'SELECT skin FROM matgo_packs WHERE id=? AND request=?',(key,request)).fetchone()
+                return dict(skin=prior[0],profile=wallet(key,c))
+            assert ranks31.execute(c,'UPDATE matgo_wallet SET money=money-? WHERE id=? AND money>=?',(PACK_PRICE,key,PACK_PRICE)).rowcount,'게임머니가 부족해요.'
+            ranks31.execute(c,'INSERT INTO matgo_skins(id,skin,qty) VALUES (?,?,1) ON CONFLICT(id,skin) DO UPDATE SET qty=matgo_skins.qty+1',(key,skin))
+            return dict(skin=skin,profile=wallet(key,c))
+        if a=='skin_equip':
+            skin=d.get('skin')
+            assert type(skin) is int and (skin==-1 or 0<=skin<36 and str(skin) in w['owned']),'보유한 스킨만 장착할 수 있어요.'
+            ranks31.execute(c,'INSERT INTO matgo_equipped(id,skin) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET skin=excluded.skin',(key,skin))
+        elif a=='skin_admin':
+            # Disabled unless both secrets are set on the server. Never embed them in HTML.
+            admin=os.getenv('MATGO_ADMIN_ACCOUNT','');secret=os.getenv('MATGO_ADMIN_SECRET',''); supplied=d.get('secret','')
+            assert admin and secret and isinstance(supplied,str) and hmac.compare_digest(hashlib.sha256(admin.encode()).hexdigest(),key) and hmac.compare_digest(secret,supplied),'권한이 없어요.'
+            ranks31.execute(c,'UPDATE matgo_wallet SET money=money+100000 WHERE id=?',(key,))
+        return wallet(key,c)
+
 
 def month(c): return c//4+1 if 0<=c<48 else 0
 
@@ -222,7 +271,7 @@ def bot_step(g):
         c=max(g['hand'][1],key=val);g['gen']=turn(g,1,c);advance(g,new=True)
 
 def snapshot(g,p):
-    out={k:g[k] for k in ('phase','names','money','ai','level','stake','minimum','seq','events','ready') if k in g};out['me']=p
+    out={k:g[k] for k in ('phase','names','money','ai','level','stake','minimum','seq','events','ready','skins') if k in g};out['me']=p
     for k in ('round_id','round','first','turn','floor','cap','go','lastGo','cup','mission','missionDone','missionFirst','matches','ppuks','shakenMonths','shaken','bombs','drawMultiplier','winner','result','chongtong'):
         if k in g:out[k]=g[k]
     if g['phase']=='pick':out.update(picks=g['picks'],picked=g['picks'][p] is not None)
@@ -240,8 +289,9 @@ def api(d):
         # Expire abandoned rooms; no fabricated rewards.
         for code,g in list(ROOMS.items()):
             if now-g['seen']>=900:del ROOMS[code]
-        if a in ('profile','resume','recharge','create','join','solo'):
+        if a in ('profile','resume','recharge','create','join','solo','skin_buy','skin_equip','skin_admin'):
             key=ranks31.account(d.get('account'));w=wallet(key)
+            if a.startswith('skin_'):return skin_action(a,d,key)
             if a=='profile':return w
             if a=='resume':
                 for code,g in ROOMS.items():
@@ -254,14 +304,14 @@ def api(d):
             assert not active(key),'이미 참가 중인 방이 있어요. 기존 방을 나가 주세요.'
             name=str(d.get('name') or '플레이어')[:20];token=secrets.token_hex(24)
             if a=='join':
-                code=str(d['code']);g=ROOMS[code];assert g['phase']=='wait' and w['money']>=g['minimum'];g['accounts'].append(key);g['names'].append(name);g['tokens'].append(token);g['money'].append(w['money']);new_pick(g)
+                code=str(d['code']);g=ROOMS[code];assert g['phase']=='wait' and w['money']>=g['minimum'];g['accounts'].append(key);g['names'].append(name);g['tokens'].append(token);g['money'].append(w['money']);g.setdefault('skins',[-1]).append(w['equipped']);new_pick(g)
             else:
                 level=d.get('level',0);assert type(level) is int and 0<=level<5
                 code=str(random.randrange(100000,1000000))
                 while code in ROOMS:code=str(random.randrange(100000,1000000))
                 bot=BOTS[level];assert w['money']>=bot[3]
-                g=ROOMS[code]=dict(phase='wait',accounts=[key],names=[name],tokens=[token],money=[w['money']],ai=a=='solo',level=level,stake=bot[2],minimum=bot[3],seq=0,events=[],ready=[],seen=now,left=False)
-                if g['ai']:g['accounts'].append(None);g['names'].append(bot[0]+' AI');g['tokens'].append(None);g['money'].append(bot[1]);new_pick(g)
+                g=ROOMS[code]=dict(phase='wait',accounts=[key],names=[name],tokens=[token],money=[w['money']],skins=[w['equipped']],ai=a=='solo',level=level,stake=bot[2],minimum=bot[3],seq=0,events=[],ready=[],seen=now,left=False)
+                if g['ai']:g['accounts'].append(None);g['names'].append(bot[0]+' AI');g['tokens'].append(None);g['money'].append(bot[1]);g['skins'].append(-1);new_pick(g)
             g['seen']=now;return dict(code=code,token=token)
         g=ROOMS.get(str(d.get('code')));assert g and isinstance(d.get('token'),str) and d['token'] in g['tokens'],'방 연결이 만료됐어요.'
         p=g['tokens'].index(d['token'])
