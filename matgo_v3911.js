@@ -1,4 +1,4 @@
-/* Matgo v3.9.13 — loaded immediately before mgInit by server.py. */
+/* Matgo v3.9.14 — loaded immediately before mgInit by server.py. */
 (() => {
     'use strict';
 
@@ -43,7 +43,7 @@
         }
     `;
     ui.textContent += `
-    #missionBox.failed3911 {position:relative;isolation:isolate;}
+    #missionBox.failed3911 {isolation:isolate;}
     #missionBox.failed3911 > * {opacity:.48;}
     #missionBox .missionFail3911 {display:none;}
     #missionBox.failed3911::after {content:'';position:absolute;inset:5px;z-index:5;pointer-events:none;background:linear-gradient(to top right,transparent 47%,#ff3f48 48%,#ff3f48 52%,transparent 53%),linear-gradient(to bottom right,transparent 47%,#ff3f48 48%,#ff3f48 52%,transparent 53%);filter:drop-shadow(0 1px 1px #ffd0bb);}
