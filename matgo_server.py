@@ -8,6 +8,7 @@ ROOMS = {}
 BOTS = [('쉬움',100000,100,10000),('보통',500000,500,50000),('어려움',2000000,2000,200000),('전문가',10000000,10000,1000000),('마스터',50000000,50000,5000000)]
 KINDS = ('GRPP','ARPP','GRPP','ARPP','ARPP','ARPP','ARPP','GAPP','ARPP','ARPP','GPPP','GARP')
 INITIAL = 100000
+RECHARGE_AMOUNT = 30000
 
 def day(): return datetime.datetime.now(ZoneInfo('Asia/Seoul')).date().isoformat()
 def wallet(key, conn=None):
@@ -354,7 +355,7 @@ def api(d):
                 return {}
             if a=='recharge':
                 assert not active(key) and w['money']==0 and w['charges']<3
-                with ranks31.db() as c:ranks31.execute(c,'UPDATE matgo_wallet SET money=?,charges=charges+1 WHERE id=?',(INITIAL,key))
+                with ranks31.db() as c:ranks31.execute(c,'UPDATE matgo_wallet SET money=?,charges=charges+1 WHERE id=?',(RECHARGE_AMOUNT,key))
                 return wallet(key)
             assert not active(key),'이미 참가 중인 방이 있어요. 기존 방을 나가 주세요.'
             name=str(d.get('name') or '플레이어')[:20];token=secrets.token_hex(24)

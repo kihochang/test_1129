@@ -1,5 +1,7 @@
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 import json,random,secrets,threading,os,time,math
+from io import BytesIO
+from functools import lru_cache
 import ranks31
 import dvserver
 import wall_go_server as wg382
@@ -214,6 +216,18 @@ def bot(g):
 def re_version355(path):
  return bool(__import__("re").search(r"[?&]v=[0-9a-f]{12}(?:&|$)",path))
 
+@lru_cache(maxsize=1)
+def matgo_page3911(path):
+    """Serve the existing Matgo artwork plus the v3.9.11 JS before initialization."""
+    with open(path,'rb') as source:
+        page=source.read()
+    with open(os.path.join(os.path.dirname(path),'matgo_v3911.js'),'rb') as source:
+        patch=source.read()
+    marker=b'\nmgInit();'
+    if page.count(marker)!=1:
+        raise ValueError('Matgo v3.9.11 initializer missing or duplicated')
+    return page.replace(marker,b'\n'+patch+marker,1)
+
 class H(SimpleHTTPRequestHandler):
  extensions_map={**SimpleHTTPRequestHandler.extensions_map,".webmanifest":"application/manifest+json",".js":"text/javascript",".mp3":"audio/mpeg",".wav":"audio/wav"}
  def end_headers(self):
@@ -224,6 +238,13 @@ class H(SimpleHTTPRequestHandler):
  def send_head(self):
   # Safari media playback may request byte ranges, including bytes=0-1.
   path=self.path.split('?',1)[0]
+  if path=='/matgo.html':
+   try:page=matgo_page3911(self.translate_path(path))
+   except (OSError,ValueError):
+    self.send_error(500,'Matgo page unavailable');return None
+   self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8')
+   self.send_header('Content-Length',str(len(page)));self.end_headers()
+   return BytesIO(page)
   if not path.startswith('/art/') or not path.lower().endswith(('.mp3','.wav')) or '..' in path or '%' in path:
    return super().send_head()
   import os,re
