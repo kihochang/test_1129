@@ -94,6 +94,24 @@ def mission():
 def event(g,key,p=None,**extra):
     g['seq']+=1;g['events'].append(dict(seq=g['seq'],key=key,p=p,**extra));g['events']=g['events'][-100:]
 
+def check_achievements(g,p):
+    seen=g.setdefault('achievementSeen',[set(),set()])[p]
+    groups={t:[c for c in g['cap'][p] if kind(g,c)==t and not (c==32 and not g['cupDecided'])] for t in 'GAR'}
+    def announce(label,ids):
+        if label not in seen:
+            seen.add(label)
+            event(g,'족보 달성',p,label=label,ids=sorted(ids))
+    for label,t,months in [('고도리','A',(2,4,8)),('홍단','R',(1,2,3)),('청단','R',(6,9,10)),('초단','R',(4,5,7))]:
+        ids=[c for c in groups[t] if month(c) in months]
+        if len(ids)==3:announce(label,ids)
+    gcards=groups['G']
+    if len(gcards)>=3:
+        if len(gcards)==3:announce('비삼광' if 44 in gcards else '삼광',gcards)
+        elif len(gcards)==4:announce('사광',gcards)
+        else:announce('오광',gcards)
+    for label,t in [('열끗','A'),('띠','R')]:
+        if len(groups[t])>=5:announce(label,groups[t][:5])
+
 def check_mission(g,p,win=False):
     m=g['mission'];s=score(g,p);t=m['type']
     if t=='combo':ok=bool(s[m['key']])
@@ -250,11 +268,12 @@ def turn(g,p,c):
     for _ in range(steals):steal(g,p)
     if not g['floor'] and (take or bomb) and g['deck']:event(g,'싹쓸이',p);steal(g,p)
     check_mission(g,p);check_mission(g,1-p)
+    check_achievements(g,p)
     if special_turn(g,p,key,len(g['cap'][p])>cap_before):return
     now=score(g,p)
     if now['total']>=7 and now['base']>g['lastGo'][p]:
         go=(yield dict(type='go',choices=[True,False],points=now['total'])) if g['hand'][p] and any(g['hand']) else False
-        if go:g['go'][p]+=1;g['lastGo'][p]=now['base'];event(g,'고',p)
+        if go:g['go'][p]+=1;g['lastGo'][p]=now['base'];event(g,'고',p,count=g['go'][p])
         else:event(g,'스톱',p);finish(g,p);return
     end_turn(g,p)
 
@@ -282,7 +301,7 @@ def deal(g,first,mult=1):
     d=list(range(50));random.shuffle(d);floor=[];bs=[]
     while len(floor)<8:
         c=d.pop();(bs if c>=48 else floor).append(c)
-    g.update(phase='play',round_id=secrets.token_hex(16),round=g.get('round',0)+1,first=first,turn=first,floor=floor,hand=[d[:10],d[10:20]],deck=d[20:],cap=[[],[]],go=[0,0],lastGo=[-1,-1],cup=False,cupDecided=False,mission=mission(),missionDone=[False,False],missionFirst=None,matches=[0,0],ppuks=[0,0],ppukStreak=[0,0],emptyStreak=[0,0],turnCount=[0,0],specialPaid=[0,0],specialWin=None,shaken=[0,0],bombs=[0,0],shakenMonths=[[],[]],ppukOwner={},blank=-100,chongtong=None,drawMultiplier=mult,winner=None,result=None,pending=None,initialBonus=bs,ready=[],due=time.monotonic()+.7)
+    g.update(phase='play',round_id=secrets.token_hex(16),round=g.get('round',0)+1,first=first,turn=first,floor=floor,hand=[d[:10],d[10:20]],deck=d[20:],cap=[[],[]],go=[0,0],lastGo=[-1,-1],cup=False,cupDecided=False,mission=mission(),missionDone=[False,False],achievementSeen=[set(),set()],missionFirst=None,matches=[0,0],ppuks=[0,0],ppukStreak=[0,0],emptyStreak=[0,0],turnCount=[0,0],specialPaid=[0,0],specialWin=None,shaken=[0,0],bombs=[0,0],shakenMonths=[[],[]],ppukOwner={},blank=-100,chongtong=None,drawMultiplier=mult,winner=None,result=None,pending=None,initialBonus=bs,ready=[],due=time.monotonic()+.7)
     event(g,'deal',first);g['gen']=opening(g);advance(g,new=True)
 
 def new_pick(g):

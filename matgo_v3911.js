@@ -1,4 +1,4 @@
-/* Matgo v3.9.18 — loaded immediately before mgInit by server.py. */
+/* Matgo v3.9.19 — loaded immediately before mgInit by server.py. */
 (() => {
     'use strict';
 
@@ -51,6 +51,17 @@
     .bonusText3913 {position:absolute;z-index:10;color:#ffe58d;font-size:32px;font-weight:1000;text-shadow:0 2px 3px #633615;pointer-events:none;white-space:nowrap;}
      .landing-effects {position:absolute;inset:0;z-index:13;pointer-events:none;overflow:hidden;}
     .impactPulse3918 {position:absolute;pointer-events:none;border:4px solid #ffd27a;border-radius:50%;box-shadow:0 0 12px #ff794b;}
+    `;
+    ui.textContent += `
+    #stage .achievement3919 {justify-content:center;gap:0;}
+    #stage .achievement3919 .achievementMascot3919 {width:100%;height:70%;object-fit:contain;}
+    #stage .achievementCards3919 {display:flex;justify-content:center;align-items:center;gap:3px;height:28%;width:100%;}
+    #stage .achievementCards3919 img {width:17%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 2px #392018);}
+    #stage .goExtra3919 .goFace3919 {height:65%;width:100%;overflow:hidden;}
+    #stage .goExtra3919 .goFace3919 img {width:100%;height:150%;object-fit:contain;object-position:top;}
+    #stage .goExtra3919 strong {font-size:52px;color:#ffe17c;-webkit-text-stroke:2px #673516;text-shadow:0 3px 4px #42220e;}
+    #stage .group .gname.countBlocked3919 {color:#ff9c91;position:absolute;}
+    #stage .group .gname.countBlocked3919::after {content:'×';position:absolute;inset:-4px;display:grid;place-items:center;color:#ff3e48;font-size:30px;font-weight:1000;text-shadow:0 1px 2px #fff0d9;pointer-events:none;}
     `;
     document.head.append(ui);
 
@@ -342,6 +353,12 @@
         const done=total>0&&n>=total;
         if(done)return false;
         if(s.ended)return true;
+        if(m.type==='count'){
+            const t={g:'G',a:'A',r:'R'}[m.key];
+            if(!t)return false;
+            const opponent=new Set(s.cap[1-side].map(c=>c.id));
+            return CARDS.filter(c=>cardType(c)===t&&!opponent.has(c.id)).length<m.n;
+        }
         if(!['combo','cards','card','first'].includes(m.type))return false;
         if(m.type==='first'&&s.missionFirst!=null&&s.missionFirst!==side)return true;
         const own=new Set(s.cap[side].map(c=>c.id));
@@ -421,6 +438,16 @@
             &&(!mgView||mgView.phase==='play');
         stage.classList.toggle('myTurn3911',active);
         oldRender3911();
+        if(state)for(const side of [0,1]){
+            const other=new Set(state.cap[1-side].map(c=>c.id));
+            for(const [t,n] of [['G',3],['A',5],['R',5]]){
+                const label=$(side?'aiCap':'myCap').querySelector(`[data-type="${t}"] .gname`);
+                const own=state.cap[side].filter(c=>cardType(c)===t).length;
+                const possible=CARDS.filter(c=>cardType(c)===t&&!other.has(c.id)).length;
+                const blocked=own<n&&(state.ended||possible<n);
+                if(label){label.classList.toggle('countBlocked3919',blocked);if(blocked)label.title='달성 불가';else label.removeAttribute('title');}
+            }
+        }
         if(!active)for(const b of $('myHand').querySelectorAll('.bomb398,.shake398')){
             b.classList.remove('bomb398','shake398');
             b.querySelector('.group-label398')?.remove();
