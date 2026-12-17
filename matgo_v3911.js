@@ -1,4 +1,4 @@
-/* Matgo v3.9.17 — loaded immediately before mgInit by server.py. */
+/* Matgo v3.9.18 — loaded immediately before mgInit by server.py. */
 (() => {
     'use strict';
 
@@ -49,7 +49,8 @@
     #missionBox.failed3911::after {content:'';position:absolute;inset:5px;z-index:5;pointer-events:none;background:linear-gradient(to top right,transparent 47%,#ff3f48 48%,#ff3f48 52%,transparent 53%),linear-gradient(to bottom right,transparent 47%,#ff3f48 48%,#ff3f48 52%,transparent 53%);filter:drop-shadow(0 1px 1px #ffd0bb);}
     .bonusGlow3913 {filter:drop-shadow(0 0 12px #ffdb66);}
     .bonusText3913 {position:absolute;z-index:10;color:#ffe58d;font-size:32px;font-weight:1000;text-shadow:0 2px 3px #633615;pointer-events:none;white-space:nowrap;}
-    .landing-effects {position:absolute;inset:0;z-index:13;pointer-events:none;overflow:hidden;}
+     .landing-effects {position:absolute;inset:0;z-index:13;pointer-events:none;overflow:hidden;}
+    .impactPulse3918 {position:absolute;pointer-events:none;border:4px solid #ffd27a;border-radius:50%;box-shadow:0 0 12px #ff794b;}
     `;
     document.head.append(ui);
 
@@ -81,7 +82,7 @@
         reveal.append(faces);
         $('fx').append(reveal);
 
-        const duration = reduced ? 140 : Math.max(260, 370 / speed());
+        const duration = reduced ? 140 : Math.max(234, 333 / speed());
         const opened = 'perspective(450px) rotateY(180deg)';
         const frames = reduced ? [{opacity:1},{opacity:1}] : [
             {transform:'perspective(450px) rotateY(0deg)'},
@@ -125,7 +126,7 @@
         return {to, angle, reveal:()=>{face.style.visibility = ''}};
     }
 
-    async function flyIntoPile(src, from, landing, duration, rotate, onLand) {
+    async function flyIntoPile(src, from, landing, duration, rotate, onLand, heavy = false) {
         if (!from?.w || !from.h) {
             landing.reveal();
             onLand();
@@ -145,13 +146,13 @@
         const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
         const frames = [{transform:'translate(0,0) rotate(0deg) scale(1)'}];
         if (!reduced) frames.push({
-            offset:.35,
-            transform:`translate(${dx*.25}px,${dy*.25-22}px) rotate(${rotate}deg) scale(1.04)`
+            offset:.42,
+            transform:`translate(${dx*.30}px,${dy*.30-(heavy?38:24)}px) rotate(${rotate}deg) scale(${heavy?1.13:1.06})`, easing:'cubic-bezier(.55,.02,.85,.45)'
         });
         frames.push({transform:destination});
         try {
             await animateEvent399(card, frames, {
-                duration:duration/speed(), easing:'cubic-bezier(.24,.54,.48,1)', fill:'both'
+                duration:duration/speed(), easing:'linear', fill:'both'
             });
         } finally {
             landing.reveal();
@@ -179,7 +180,20 @@
         if (node !== previous && node?.classList.contains('event5')) landingEffects.append(node);
     }
 
-    let shownBomb = null;
+    function landingPulse(to, bomb) {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const pulse=document.createElement('i');pulse.className='impactPulse3918';
+        Object.assign(pulse.style,{left:(to.x+to.w/2-32)+'px',top:(to.y+to.h/2-19)+'px',width:'64px',height:'38px',borderColor:bomb?'#ffb34e':'#bd8855',boxShadow:bomb?'0 0 15px #ff794b':'none'});
+        landingEffects.append(pulse);
+        void animateEvent399(pulse,[{opacity:.9,transform:'scale(.45)'},{opacity:0,transform:`scale(${bomb?2.5:1.65})`}],{duration:(bomb?330:260)/speed(),easing:'ease-out',fill:'both'});
+    }
+    function pileRecoil(pile,bomb) {
+        if(!pile?.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+        for(const face of pile.querySelectorAll('img')) {
+            face.animate([{scale:'1',translate:'0 0'},{offset:.20,scale:bomb?'1.06 .91':'1.10 .80',translate:bomb?'3px 2px':'0 3px'},{offset:.48,scale:'1.02 1.04',translate:bomb?'-2px 0':'0 -1px'},{scale:'1',translate:'0 0'}],{duration:(bomb?190:280)/speed(),easing:'ease-out'});
+        }
+    }
+    let shownBomb = null, bombCapture = null;
     bombFlight3930 = async function(e, v) {
         const cards = groupSources3930(e, v);
         if (!cards.length) return;
@@ -189,14 +203,19 @@
             if (i) await wait(i*95);
             if (c.source) c.source.style.visibility = 'hidden';
             const landing = landings[i];
-            await flyIntoPile(mgCard(c.id).src, c.from, landing, 235, i%2 ? 8 : -8, () => {
+            const last=i===cards.length-1;
+            await flyIntoPile(mgCard(c.id).src, c.from, landing, last?245:205, i%2 ? 8 : -8, () => {
                 if (i === cards.length-1) {
-                    playImpact('폭탄', landing.to, '', 360, 'bomb');
+                    playImpact('폭탄', landing.to, '', 570, 'bomb');
+                    landingPulse(landing.to,true);
+                    pileRecoil(pile,true);
+                    bombCapture={player:e.p,round:v.round_id,ids:new Set(cards.map(c=>c.id))};
                     shownBomb = {round:v.round_id, player:e.p};
-                } else sfx('slap');
-            });
+                } else {sfx('slap');landingPulse(landing.to,false);}
+            },last);
             mgOrigins.delete(c.id);
         }));
+        await wait(150);
     };
 
     const baseEffects = mgEffects, baseSlap = mgSlap, baseShowEvent = showEvent;
@@ -226,6 +245,7 @@
         } finally {
             ppukLandings = null;
             handledBomb = null;
+            bombCapture = null;
         }
     };
     showEvent = function(key, sub, duration) {
@@ -250,16 +270,34 @@
             landing.reveal();
             const sub = result.amount === undefined ? '' : (side === 0 ? '+' : '−')+won(result.amount);
             playImpact(result.key, landing.to, sub, 530, ppukSounds[result.key]);
-            if (pile?.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-                pile.animate([{transform:'scale(1)'},{transform:'scale(1.04,.92)'},{transform:'scale(1)'}],
-                    {duration:200/speed(),easing:'ease-out'});
+            landingPulse(landing.to,false);
+            pileRecoil(pile,false);
         };
-        await flight(card.src, from, landing.to, {duration:250,flip:true,land:onLand});
+        await flight(card.src, from, landing.to, {duration:270,flip:true,land:onLand});
         onLand();
+        await wait(180);
         mgOrigins.delete(card.id);
     };
     const oldCollect3913=mgCollect;
     mgCollect=async function(e,v){
+        if(e.key==='collect'&&bombCapture?.round===v.round_id&&bombCapture.player===e.p&&(e.ids||[]).some(id=>bombCapture.ids.has(id))) {
+            bombCapture=null;
+            const side=e.p===v.me?0:1;
+            const cards=(e.ids||[]).filter(id=>id>=0).map(id=>{
+                const c=mgCard(id),src=mgFind(id),type=id===32&&v.cup?'P':c.t;
+                return {id,c,src,type,from:pos(src)||floorPos(c.m)||handPos(side)};
+            });
+            await Promise.all(cards.map(async ({id,c,src,type,from},i)=>{
+                if(i)await wait(i*38);
+                if(src?.closest('#floor'))src.parentElement.classList.remove('canTake','pointed');
+                if(src){if(src.closest('#myHand'))src.closest('button').style.visibility='hidden';else src.style.visibility='hidden';}
+                await flight(c.src,from,capPos(side,type),{duration:225});
+                if(src&&!src.closest('#myHand'))src.remove();
+                const group=$(side?'aiCap':'myCap').querySelector(`[data-type="${type}"]`);
+                if(group&&!group.querySelector(`[data-card="${id}"]`))group.insertAdjacentHTML('beforeend',cardHTML(c));
+            }));
+            sfx('collect');return;
+        }
         if(e.key!=='bonus')return oldCollect3913(e,v);
         const side=e.p===v.me?0:1;
         for(const id of e.ids||[]){
