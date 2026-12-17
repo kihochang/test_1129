@@ -172,8 +172,12 @@ def collect(g,p,cs):
     cs=list(dict.fromkeys(cs));g['floor']=[c for c in g['floor'] if c not in cs];g['cap'][p].extend(cs)
     if cs:event(g,'collect',p,ids=cs)
 
-def bonus(g,p,c,initial=False):
-    g['cap'][p].append(c);event(g,'bonus',p,ids=[c]);
+def bonus(g,p,c,initial=False,hand_index=None):
+    origin = {'source': 'deck'}
+    if hand_index is not None:
+        origin = {'source': 'hand', 'hand_index': hand_index}
+    g['cap'][p].append(c)
+    event(g, 'bonus', p, ids=[c], **origin)
     if not initial:steal(g,p)
 
 def draw(g,p):
@@ -211,7 +215,7 @@ def turn(g,p,c):
         event(g,'bombFlight',p,ids=held,hand_indices=[g['hand'][p].index(x) for x in held])
     hand_index=g['hand'][p].index(c);g['hand'][p].remove(c)
     if c>=48:
-        bonus(g,p,c);replacement=draw(g,p)
+        bonus(g,p,c,hand_index=hand_index);replacement=draw(g,p)
         if replacement is not None:g['hand'][p].append(replacement)
         check_mission(g,p);check_mission(g,1-p)
         if not g['hand'][p]:end_turn(g,p)

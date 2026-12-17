@@ -1,4 +1,4 @@
-/* Matgo v3.9.15 — loaded immediately before mgInit by server.py. */
+/* Matgo v3.9.16 — loaded immediately before mgInit by server.py. */
 (() => {
     'use strict';
 
@@ -49,8 +49,63 @@
     #missionBox.failed3911::after {content:'';position:absolute;inset:5px;z-index:5;pointer-events:none;background:linear-gradient(to top right,transparent 47%,#ff3f48 48%,#ff3f48 52%,transparent 53%),linear-gradient(to bottom right,transparent 47%,#ff3f48 48%,#ff3f48 52%,transparent 53%);filter:drop-shadow(0 1px 1px #ffd0bb);}
     .bonusGlow3913 {filter:drop-shadow(0 0 12px #ffdb66);}
     .bonusText3913 {position:absolute;z-index:10;color:#ffe58d;font-size:32px;font-weight:1000;text-shadow:0 2px 3px #633615;pointer-events:none;white-space:nowrap;}
+    .landing-effects {position:absolute;inset:0;z-index:13;pointer-events:none;overflow:hidden;}
     `;
     document.head.append(ui);
+
+    const baseFlight = flight;
+    flight = async function(src, from, to, options = {}) {
+        if (!options.flip || !from?.w || !from.h || !to) {
+            return baseFlight(src, from, to, options);
+        }
+
+        // Open the card above the deck before moving it to the floor.
+        const reveal = document.createElement('div');
+        if (!reveal.animate) return baseFlight(src, from, to, options);
+        reveal.className = 'fly';
+        Object.assign(reveal.style, {
+            left:from.x+'px', top:from.y+'px', width:from.w+'px', height:from.h+'px'
+        });
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const faces = document.createElement('div');
+        faces.style.cssText = 'position:absolute;inset:0;transform-style:preserve-3d';
+        for (const [index, image] of [art.back, src].entries()) {
+            if (reduced && index === 0) continue;
+            const face = document.createElement('img');
+            face.src = image;
+            face.alt = '';
+            face.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backface-visibility:hidden;-webkit-backface-visibility:hidden';
+            if (!reduced && index === 1) face.style.transform = 'rotateY(180deg)';
+            faces.append(face);
+        }
+        reveal.append(faces);
+        $('fx').append(reveal);
+
+        const duration = reduced ? 140 : Math.max(260, 370 / speed());
+        const opened = 'perspective(450px) rotateY(180deg)';
+        const frames = reduced ? [{opacity:1},{opacity:1}] : [
+            {transform:'perspective(450px) rotateY(0deg)'},
+            {offset:.42,transform:'perspective(450px) translateY(-12px) rotateY(90deg)'},
+            {offset:.74,transform:'perspective(450px) translateY(-12px) rotateY(180deg)'},
+            {offset:.9,transform:opened},
+            {transform:opened}
+        ];
+        let played = false;
+        const flipSound = () => {
+            if (played) return;
+            played = true;
+            sfx('flip');
+        };
+        const timer = setTimeout(flipSound, reduced ? 0 : duration*.42);
+        try {
+            await animateEvent399(faces, frames, {duration, fill:'both'});
+        } finally {
+            clearTimeout(timer);
+            reveal.remove();
+        }
+        flipSound();
+        return baseFlight(src, from, to, {...options, flip:false});
+    };
 
     function stageLanding(card, pile, fallback) {
         if (!pile) return {to:fallback, reveal:()=>{}};
@@ -64,14 +119,64 @@
         const to = rect && w && h
             ? {x:rect.x+(rect.w-w)/2, y:rect.y+(rect.h-h)/2, w, h}
             : fallback;
-        return {to, reveal:()=>{face.style.visibility = ''}};
+        const transform = getComputedStyle(face).transform;
+        const matrix = transform === 'none' ? null : new DOMMatrixReadOnly(transform);
+        const angle = matrix ? Math.atan2(matrix.b, matrix.a)*180/Math.PI : 0;
+        return {to, angle, reveal:()=>{face.style.visibility = ''}};
     }
+
+    async function flyIntoPile(src, from, landing, duration, rotate, onLand) {
+        if (!from?.w || !from.h) {
+            landing.reveal();
+            onLand();
+            return;
+        }
+        const {to, angle = 0} = landing;
+        const card = document.createElement('img');
+        card.className = 'fly';
+        card.src = src;
+        card.alt = '';
+        Object.assign(card.style, {
+            left:from.x+'px', top:from.y+'px', width:from.w+'px', height:from.h+'px'
+        });
+        $('fx').append(card);
+        const dx = to.x+to.w/2-from.x-from.w/2, dy = to.y+to.h/2-from.y-from.h/2;
+        const destination = `translate(${dx}px,${dy}px) rotate(${angle}deg) scale(${to.w/from.w},${to.h/from.h})`;
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const frames = [{transform:'translate(0,0) rotate(0deg) scale(1)'}];
+        if (!reduced) frames.push({
+            offset:.35,
+            transform:`translate(${dx*.25}px,${dy*.25-22}px) rotate(${rotate}deg) scale(1.04)`
+        });
+        frames.push({transform:destination});
+        try {
+            await animateEvent399(card, frames, {
+                duration:duration/speed(), easing:'cubic-bezier(.24,.54,.48,1)', fill:'both'
+            });
+        } finally {
+            landing.reveal();
+        }
+        onLand();
+    }
+
+    const landingEffects = document.createElement('div');
+    landingEffects.className = 'landing-effects';
+    $('fx').after(landingEffects);
+    const baseReset = mgReset;
+    mgReset = function() {
+        landingEffects.replaceChildren();
+        return baseReset();
+    };
 
     function playImpact(key, to, sub, duration, sound) {
         sfx(sound);
         const hit = impact(key === '폭탄' ? '폭탄!' : '뻑!', to);
         hit.querySelector('.impact-badge')?.remove();
-        return showEvent(key, sub, duration);
+        landingEffects.append(hit);
+        const fx = $('fx'), previous = fx.lastElementChild;
+        void baseShowEvent(key, sub, duration);
+        const node = fx.lastElementChild;
+        if (node !== previous && node?.classList.contains('event5')) landingEffects.append(node);
     }
 
     let shownBomb = null;
@@ -80,30 +185,26 @@
         if (!cards.length) return;
         const {pile,to} = mgFloorTarget(mgCard(cards[0].id));
         const landings = cards.map(c => stageLanding(mgCard(c.id), pile, to));
-        let banner;
         await Promise.all(cards.map(async (c, i) => {
             if (i) await wait(i*95);
             if (c.source) c.source.style.visibility = 'hidden';
             const landing = landings[i];
-            await flight(mgCard(c.id).src, c.from, landing.to, {
-                duration:235, rotate:i%2 ? 8 : -8, land:()=>{
-                    landing.reveal();
-                    if (i === cards.length-1) banner = playImpact('폭탄', landing.to, '', 300, 'bomb');
-                    else sfx('slap');
-                }
+            await flyIntoPile(mgCard(c.id).src, c.from, landing, 235, i%2 ? 8 : -8, () => {
+                if (i === cards.length-1) {
+                    playImpact('폭탄', landing.to, '', 360, 'bomb');
+                    shownBomb = {round:v.round_id, player:e.p};
+                } else sfx('slap');
             });
-            landing.reveal();
             mgOrigins.delete(c.id);
         }));
-        await banner;
-        if (banner) shownBomb = {round:v.round_id, player:e.p};
     };
 
     const baseEffects = mgEffects, baseSlap = mgSlap, baseShowEvent = showEvent;
     const ppukSounds = {'뻑':'ppuk', '첫뻑':'firstPpuk3920', '2연뻑':'secondPpuk3920', '3연뻑':'thirdPpuk3920'};
     let ppukLandings = null, handledBomb = null;
     mgEffects = async function(v, prev) {
-        if (shownBomb?.round !== v.round_id) shownBomb = null;
+        if (shownBomb && shownBomb.round !== v.round_id) shownBomb = null;
+        if (prev?.round_id !== v.round_id) landingEffects.replaceChildren();
         if (!prev || !state || prev.round_id !== v.round_id) return baseEffects(v, prev);
         const events = v.events.filter(e => e.seq > mgLast);
         ppukLandings = new Map();
@@ -132,6 +233,7 @@
             shownBomb = null;
             return Promise.resolve();
         }
+        landingEffects.querySelectorAll('.event5').forEach(node => node.remove());
         return baseShowEvent(key, sub, duration);
     };
     mgSlap = async function(e, v) {
@@ -141,19 +243,19 @@
         const side = e.p === v.me ? 0 : 1;
         const from = pos($('deck').querySelector('img')) || handPos(side);
         const landing = stageLanding(card, pile, to);
-        let banner;
+        let landed = false;
         const onLand = () => {
-            if (banner) return;
+            if (landed) return;
+            landed = true;
             landing.reveal();
             const sub = result.amount === undefined ? '' : (side === 0 ? '+' : '−')+won(result.amount);
-            banner = playImpact(result.key, landing.to, sub, 530, ppukSounds[result.key]);
+            playImpact(result.key, landing.to, sub, 530, ppukSounds[result.key]);
             if (pile?.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches)
                 pile.animate([{transform:'scale(1)'},{transform:'scale(1.04,.92)'},{transform:'scale(1)'}],
                     {duration:200/speed(),easing:'ease-out'});
         };
         await flight(card.src, from, landing.to, {duration:280,flip:true,land:onLand});
         onLand();
-        await banner;
         mgOrigins.delete(card.id);
     };
     const oldCollect3913=mgCollect;
@@ -162,7 +264,16 @@
         const side=e.p===v.me?0:1;
         for(const id of e.ids||[]){
             const c=mgCard(id);if(!c?.bonus)continue;
-            const src=mgFind(id),from=pos(src)||pos($('deck').querySelector('img'))||handPos(side),to=capPos(side,'P');
+            const ownCard = side === 0 ? $('myHand').querySelector(`[data-id="${id}"] img`) : null;
+            const fromHand = e.source === 'hand' || (!e.source && !!ownCard);
+            const src = fromHand
+                ? side === 0 ? ownCard : $('aiHand').querySelectorAll('img')[e.hand_index]
+                : null;
+            const deck = $('deck').querySelector('img');
+            const from = fromHand
+                ? (side === 0 ? mgOrigins.get(id) : null) || pos(src) || handPos(side)
+                : pos(deck) || floorPos(c.m);
+            const to=capPos(side,'P');
             const group=$(side?'aiCap':'myCap').querySelector('[data-type="P"]');
             if(src){const holder=src.closest('#myHand')?src.closest('button'):src;holder.style.visibility='hidden';}
             const el=document.createElement('div'),img=document.createElement('img');
