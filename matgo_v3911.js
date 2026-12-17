@@ -1,4 +1,4 @@
-/* Matgo v3.9.12 — loaded immediately before mgInit by server.py. */
+/* Matgo v3.9.13 — loaded immediately before mgInit by server.py. */
 (() => {
     'use strict';
 
@@ -42,44 +42,84 @@
             visibility:hidden!important;pointer-events:none!important;
         }
     `;
+    ui.textContent += `
+    #missionBox.failed3911 {position:relative;isolation:isolate;}
+    #missionBox.failed3911 > * {opacity:.48;}
+    #missionBox .missionFail3911 {display:none;}
+    #missionBox.failed3911::after {content:'';position:absolute;inset:5px;z-index:5;pointer-events:none;background:linear-gradient(to top right,transparent 47%,#ff3f48 48%,#ff3f48 52%,transparent 53%),linear-gradient(to bottom right,transparent 47%,#ff3f48 48%,#ff3f48 52%,transparent 53%);filter:drop-shadow(0 1px 1px #ffd0bb);}
+    .bonusGlow3913 {filter:drop-shadow(0 0 12px #ffdb66);}
+    .bonusText3913 {position:absolute;z-index:10;color:#ffe58d;font-size:32px;font-weight:1000;text-shadow:0 2px 3px #633615;pointer-events:none;white-space:nowrap;}
+    `;
     document.head.append(ui);
 
-    // Retain the server's event order, but allow every card to land visibly.
-    bombFlight3930 = async function(e,v) {
-        const cards=groupSources3930(e,v);
-        if(!cards.length)return;
+    bombFlight3930=async function(e,v){
+        const cards=groupSources3930(e,v);if(!cards.length)return;
         const {pile,to}=mgFloorTarget(mgCard(cards[0].id));
-        for(const [i,c] of cards.entries()) {
+        await Promise.all(cards.map(async(c,i)=>{
+            if(i)await wait(i*75);
             if(c.source)c.source.style.visibility='hidden';
-            const face=mgCard(c.id);
-            const dest={...to,x:to.x+(i-(cards.length-1)/2)*11,y:to.y-3*i};
-            // A high speed setting must still leave enough time to see each card.
-            await flight(face.src,c.from,dest,{
-                duration:Math.max(300,180*speed()),
-                rotate:(i%2?1:-1)*11,
-                land:()=>sfx('slap')
-            });
-            if(pile&&!pile.querySelector(`[data-card="${c.id}"]`))
-                pile.insertAdjacentHTML('beforeend',cardHTML(face));
+            const face=mgCard(c.id),dest={...to,x:to.x+(i-(cards.length-1)/2)*11,y:to.y-3*i};
+            await flight(face.src,c.from,dest,{duration:230,rotate:(i%2?1:-1)*9,land:()=>{
+                if(pile&&!pile.querySelector(`[data-card="${c.id}"]`))pile.insertAdjacentHTML('beforeend',cardHTML(face));
+                sfx('slap');
+                if(i===cards.length-1){sfx('bomb');impact('폭탄!',to);}
+            }});
             mgOrigins.delete(c.id);
-            await wait((i===cards.length-1?75:35)*speed());
+        }));
+    };
+    const oldEffects3913=mgEffects,oldSlap3913=mgSlap;
+    let ppuk3913=null;
+    mgEffects=async function(v,prev){
+        const events=v.events.filter(e=>e.seq>mgLast);
+        ppuk3913=new Map();
+        for(let i=0;i<events.length;i++){
+            const e=events[i];if(e.key!=='slap'||e.source!=='deck')continue;
+            for(let k=i+1;k<events.length;k++){
+                const n=events[k];if(['slap','bombFlight','bonus'].includes(n.key))break;
+                if(n.p===e.p&&['뻑','첫뻑','2연뻑','3연뻑'].includes(n.key)){ppuk3913.set(e.seq,n);break;}
+            }
         }
-        sfx('bomb');
-        impact('폭탄!',to);
-        burst3910(skinFx3910,to.x+to.w/2,to.y+to.h/2,{tier:4,color:'#ff5940',glyph:'✦'});
-        const floor=$('floor');
-        if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&floor.animate) {
-            try {
-                const a=floor.animate([
-                    {transform:'translateX(0)'},{transform:'translateX(5px)'},
-                    {transform:'translateX(-4px)'},{transform:'translateX(2px)'},
-                    {transform:'translateX(0)'}
-                ],{duration:Math.max(145,190/speed())});
-                await a.finished.catch(()=>{});
-            }catch{}
+        try{return await oldEffects3913(v,prev)}finally{ppuk3913=null}
+    };
+    mgSlap=async function(e,v){
+        const special=ppuk3913?.get(e.seq);
+        if(!special)return oldSlap3913(e,v);
+        const c=mgCard(e.ids[0]),{pile,to}=mgFloorTarget(c),from=pos($('deck').querySelector('img'));
+        await flight(c.src,from,to,{duration:280,flip:true,land:()=>{
+            if(pile&&!pile.querySelector(`[data-card="${c.id}"]`))pile.insertAdjacentHTML('beforeend',cardHTML(c));
+            impact('뻑!',to);
+            if(pile?.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+                pile.animate([{transform:'scale(1)'},{transform:'scale(1.08,.87)'},{transform:'scale(.98,1.04)'},{transform:'scale(1)'}],{duration:230/speed(),easing:'ease-out'});
+        }});
+        mgOrigins.delete(c.id);
+    };
+    const oldCollect3913=mgCollect;
+    mgCollect=async function(e,v){
+        if(e.key!=='bonus')return oldCollect3913(e,v);
+        const side=e.p===v.me?0:1;
+        for(const id of e.ids||[]){
+            const c=mgCard(id);if(!c?.bonus)continue;
+            const src=mgFind(id),from=pos(src)||pos($('deck').querySelector('img'))||handPos(side),to=capPos(side,'P');
+            const group=$(side?'aiCap':'myCap').querySelector('[data-type="P"]');
+            if(src){const holder=src.closest('#myHand')?src.closest('button'):src;holder.style.visibility='hidden';}
+            const el=document.createElement('div'),img=document.createElement('img');
+            el.className='fly bonusGlow3913';img.src=c.src;img.style.cssText='width:100%;height:100%;object-fit:contain';el.append(img);
+            Object.assign(el.style,{left:from.x+'px',top:from.y+'px',width:from.w+'px',height:from.h+'px'});$('fx').append(el);
+            const f=pos($('floor')),cx=f?f.x+f.w/2:540,cy=f?f.y+f.h*(side?.30:.65):330;
+            const mx=cx-from.x-from.w/2,my=cy-from.y-from.h/2,dx=to.x+to.w/2-from.x-from.w/2,dy=to.y+to.h/2-from.y-from.h/2;
+            const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const timer=setTimeout(()=>{
+                sfx('bonus');const label=document.createElement('b');label.className='bonusText3913';label.textContent='+'+c.bonus+'피';
+                Object.assign(label.style,{left:cx+'px',top:(cy+from.h*.6)+'px'});$('fx').append(label);
+                if(!reduced)burst3910(skinFx3910,cx,cy,{tier:3,color:'#ffda64',glyph:'✦'});
+                void animateEvent399(label,[{opacity:0,transform:'translate(-50%,8px)'},{offset:.25,opacity:1,transform:'translate(-50%,0) scale(1.1)'},{offset:.75,opacity:1,transform:'translate(-50%,-8px)'},{opacity:0,transform:'translate(-50%,-20px)'}],{duration:420/speed(),fill:'both'});
+            },170/speed());
+            try{await animateEvent399(el,[{transform:'translate(0,0) scale(1)'},{offset:.30,transform:`translate(${mx}px,${my}px) scale(${reduced?1:1.3})`},{offset:.58,transform:`translate(${mx}px,${my}px) scale(${reduced?1:1.2})`},{transform:`translate(${dx}px,${dy}px) scale(${to.w/from.w},${to.h/from.h})`}],{duration:650/speed(),easing:'ease-in-out',fill:'both'});}
+            finally{clearTimeout(timer);el.remove();}
+            if(src&&!src.closest('#myHand'))src.remove();
+            if(group&&!group.querySelector(`[data-card="${id}"]`))group.insertAdjacentHTML('beforeend',cardHTML(c));
+            mgOrigins.delete(id);
         }
-        // Leave the blast visible before the collect event starts.
-        await wait(100*speed());
     };
 
     // A captured ordinary ribbon, animal or bright card cannot be stolen back.
