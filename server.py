@@ -226,6 +226,8 @@ def matgo_page3911(path):
     marker=b'\nmgInit();'
     if page.count(marker)!=1:
         raise ValueError('Matgo v3.9.11 initializer missing or duplicated')
+    # Match the lobby recharge gate to the server's minimum entry balance.
+    page=page.replace(b'mgWallet.money!==0||mgWallet.charges>=3',b'mgWallet.money>=10000||mgWallet.charges>=3')
     return page.replace(marker,b'\n'+patch+marker,1)
 
 class H(SimpleHTTPRequestHandler):

@@ -358,8 +358,8 @@ def api(d):
                     if key in g['accounts'] and not g['left'] and g['phase']!='closed':return dict(code=code,token=g['tokens'][g['accounts'].index(key)])
                 return {}
             if a=='recharge':
-                assert not active(key) and w['money']==0 and w['charges']<3
-                with ranks31.db() as c:ranks31.execute(c,'UPDATE matgo_wallet SET money=?,charges=charges+1 WHERE id=?',(RECHARGE_AMOUNT,key))
+                assert not active(key) and 0<=w['money']<BOTS[0][3] and w['charges']<3,'무료 충전 조건을 확인해 주세요.'
+                with ranks31.db() as c:ranks31.execute(c,'UPDATE matgo_wallet SET money=money+?,charges=charges+1 WHERE id=?',(RECHARGE_AMOUNT,key))
                 return wallet(key)
             assert not active(key),'이미 참가 중인 방이 있어요. 기존 방을 나가 주세요.'
             name=str(d.get('name') or '플레이어')[:20];token=secrets.token_hex(24)

@@ -1,4 +1,4 @@
-/* Matgo v3.9.16 — loaded immediately before mgInit by server.py. */
+/* Matgo v3.9.17 — loaded immediately before mgInit by server.py. */
 (() => {
     'use strict';
 
@@ -254,7 +254,7 @@
                 pile.animate([{transform:'scale(1)'},{transform:'scale(1.04,.92)'},{transform:'scale(1)'}],
                     {duration:200/speed(),easing:'ease-out'});
         };
-        await flight(card.src, from, landing.to, {duration:280,flip:true,land:onLand});
+        await flight(card.src, from, landing.to, {duration:250,flip:true,land:onLand});
         onLand();
         mgOrigins.delete(card.id);
     };
