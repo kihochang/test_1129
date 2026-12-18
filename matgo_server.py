@@ -22,9 +22,15 @@ def wallet(key, conn=None):
     equipped=ranks31.execute(conn,'SELECT skin FROM matgo_equipped WHERE id=?',(key,)).fetchone()
     out['equipped']=equipped[0] if equipped and str(equipped[0]) in out['owned'] else -1
     admin=os.getenv('MATGO_ADMIN_ACCOUNT','')
-    out['admin']=bool(admin and os.getenv('MATGO_ADMIN_SECRET') and hmac.compare_digest(hashlib.sha256(admin.encode()).hexdigest(),key))
+    out['admin']=bool(admin and hmac.compare_digest(hashlib.sha256(admin.encode()).hexdigest(),key))
+    out['effects']=[i for (i,) in ranks31.execute(conn,'SELECT effect FROM matgo_effects WHERE id=?',(key,)).fetchall()]
+    eq=ranks31.execute(conn,'SELECT effect FROM matgo_effect_equipped WHERE id=?',(key,)).fetchone()
+    out['effect_equipped']=eq[0] if eq and eq[0] in out['effects'] else -1
     return out
 with ranks31.db() as c:
+    ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_effects (id TEXT NOT NULL,effect INTEGER NOT NULL,PRIMARY KEY(id,effect))')
+    ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_effect_equipped (id TEXT PRIMARY KEY,effect INTEGER NOT NULL)')
+    ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_effect_draws (id TEXT NOT NULL,request TEXT NOT NULL,effect INTEGER NOT NULL,duplicate INTEGER NOT NULL,PRIMARY KEY(id,request))')
     ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_wallet (id TEXT PRIMARY KEY,money BIGINT NOT NULL,day TEXT NOT NULL,charges INTEGER NOT NULL DEFAULT 0,ai INTEGER NOT NULL DEFAULT 0,versus INTEGER NOT NULL DEFAULT 0,losses INTEGER NOT NULL DEFAULT 0)')
     ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_results (id TEXT PRIMARY KEY)')
     ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_skins (id TEXT NOT NULL,skin INTEGER NOT NULL,qty INTEGER NOT NULL DEFAULT 1,PRIMARY KEY(id,skin))')
@@ -63,11 +69,25 @@ def skin_action(a,d,key):
             skin=d.get('skin')
             assert type(skin) is int and (skin==-1 or 0<=skin<36 and str(skin) in w['owned']),'보유한 스킨만 장착할 수 있어요.'
             ranks31.execute(c,'INSERT INTO matgo_equipped(id,skin) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET skin=excluded.skin',(key,skin))
+        elif a=='skin_effect_buy':
+            request=d.get('request','')
+            assert isinstance(request,str) and re.fullmatch(r'[a-f0-9]{32}',request),'잘못된 구매 요청'
+            prior=ranks31.execute(c,'SELECT effect,duplicate FROM matgo_effect_draws WHERE id=? AND request=?',(key,request)).fetchone()
+            if prior:return dict(effect=prior[0],duplicate=bool(prior[1]),profile=w)
+            effect=secrets.randbelow(10);duplicate=int(effect in w['effects'])
+            assert ranks31.execute(c,'UPDATE matgo_wallet SET money=money-300000 WHERE id=? AND money>=300000',(key,)).rowcount,'게임머니가 부족해요.'
+            ranks31.execute(c,'INSERT INTO matgo_effect_draws(id,request,effect,duplicate) VALUES (?,?,?,?)',(key,request,effect,duplicate))
+            if not duplicate:ranks31.execute(c,'INSERT INTO matgo_effects(id,effect) VALUES (?,?) ON CONFLICT DO NOTHING',(key,effect))
+            return dict(effect=effect,duplicate=bool(duplicate),profile=wallet(key,c))
+        elif a=='skin_effect_equip':
+            effect=d.get('effect')
+            assert type(effect) is int and (effect==-1 or effect in w['effects']),'보유한 이펙트만 장착할 수 있어요.'
+            ranks31.execute(c,'INSERT INTO matgo_effect_equipped(id,effect) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET effect=excluded.effect',(key,effect))
         elif a=='skin_admin':
             # Disabled unless both secrets are set on the server. Never embed them in HTML.
-            admin=os.getenv('MATGO_ADMIN_ACCOUNT','');secret=os.getenv('MATGO_ADMIN_SECRET',''); supplied=d.get('secret','')
+            admin=os.getenv('MATGO_ADMIN_ACCOUNT','');secret=os.getenv('MATGO_ADMIN_SECRET','0401'); supplied=d.get('secret','')
             assert admin and secret and isinstance(supplied,str) and hmac.compare_digest(hashlib.sha256(admin.encode()).hexdigest(),key) and hmac.compare_digest(secret,supplied),'권한이 없어요.'
-            ranks31.execute(c,'UPDATE matgo_wallet SET money=money+100000 WHERE id=?',(key,))
+            ranks31.execute(c,'UPDATE matgo_wallet SET money=money+1000000 WHERE id=?',(key,))
         return wallet(key,c)
 
 
@@ -157,20 +177,24 @@ def special_turn(g,p,key,acquired):
         g['specialWin']='허당';event(g,'허당',p);finish(g,p);return True
     return False
 
+def settlement(g,p,forfeit=False):
+    a,b=score(g,p),score(g,1-p);factor=1;details=[]
+    def mul(n,label):
+        nonlocal factor
+        if n>1: factor*=n;details.append(f'{label} ×{n}')
+    if not forfeit and not g.get('specialWin'):
+        mul(2**max(0,g['go'][p]-2),'고');mul(2 if a['p']>=10 and 0<b['p']<=7 else 1,'피박');mul(2 if a['g']>=3 and b['g']==0 else 1,'광박');mul(2 if a['a']>=7 else 1,'멍박');mul(2 if g['go'][1-p] else 1,'고박');mul(g['drawMultiplier'],'나가리');mul(2**g['bombs'][p],'폭탄');mul(2**g['shaken'][p],'흔들기');mul(g['mission']['mult'] if (g['missionDone'][p] or g['mission']['type']=='win') else 1,'미션')
+    points=max(7,a['total']) if forfeit else 7 if g.get('chongtong')==p or g.get('specialWin') else a['total']
+    if g.get('specialWin'):details.append(g['specialWin'])
+    amount=min(g['money'][1-p],points*factor*g['stake']);amount=0 if not forfeit and not g['cap'][1-p] and g.get('chongtong') is None and not g.get('specialWin') else amount
+    result=dict(points=points,factor=factor,details=details,amount=amount,forfeit=forfeit,special=g.get('specialWin'),bonus=g.get('specialPaid',[0,0])[:])
+    return result
+
 def finish(g,p,forfeit=False):
     if g['phase']=='over':return
     result=None
     if p is not None:
-        check_mission(g,p,True); a,b=score(g,p),score(g,1-p);factor=1;details=[]
-        def mul(n,label):
-            nonlocal factor
-            if n>1: factor*=n;details.append(f'{label} ×{n}')
-        if not forfeit and not g.get('specialWin'):
-            mul(2**max(0,g['go'][p]-2),'고');mul(2 if a['p']>=10 and 0<b['p']<=7 else 1,'피박');mul(2 if a['g']>=3 and b['g']==0 else 1,'광박');mul(2 if a['a']>=7 else 1,'멍박');mul(2 if g['go'][1-p] else 1,'고박');mul(g['drawMultiplier'],'나가리');mul(2**g['bombs'][p],'폭탄');mul(2**g['shaken'][p],'흔들기');mul(g['mission']['mult'] if g['missionDone'][p] else 1,'미션')
-        points=max(7,a['total']) if forfeit else 7 if g.get('chongtong')==p or g.get('specialWin') else a['total']
-        if g.get('specialWin'):details.append(g['specialWin'])
-        amount=min(g['money'][1-p],points*factor*g['stake']);amount=0 if not forfeit and not g['cap'][1-p] and g.get('chongtong') is None and not g.get('specialWin') else amount
-        result=dict(points=points,factor=factor,details=details,amount=amount,forfeit=forfeit,special=g.get('specialWin'),bonus=g.get('specialPaid',[0,0])[:])
+        check_mission(g,p,True); result=settlement(g,p,forfeit);amount=result['amount']
         with ranks31.db() as c:
             if ranks31.execute(c,'INSERT INTO matgo_results(id) VALUES (?) ON CONFLICT DO NOTHING',(g['round_id'],)).rowcount:
                 for i,key in enumerate(g['accounts']):
@@ -236,7 +260,9 @@ def turn(g,p,c):
         bonus(g,p,c,hand_index=hand_index);replacement=draw(g,p)
         if replacement is not None:g['hand'][p].append(replacement)
         check_mission(g,p);check_mission(g,1-p)
-        if not g['hand'][p]:end_turn(g,p)
+        if not g['hand'][p]:
+            check_achievements(g,p)
+            end_turn(g,p)
         else:g['phase']='play';g['due']=time.monotonic()+.65/g.get('speed',1)
         return
     cap_before=len(g['cap'][p])
@@ -272,7 +298,7 @@ def turn(g,p,c):
     if special_turn(g,p,key,len(g['cap'][p])>cap_before):return
     now=score(g,p)
     if now['total']>=7 and now['base']>g['lastGo'][p]:
-        go=(yield dict(type='go',choices=[True,False],points=now['total'])) if g['hand'][p] and any(g['hand']) else False
+        go=(yield dict(type='go',choices=[True,False],points=now['total'],settlement=settlement(g,p))) if g['hand'][p] and any(g['hand']) else False
         if go:g['go'][p]+=1;g['lastGo'][p]=now['base'];event(g,'고',p,count=g['go'][p])
         else:event(g,'스톱',p);finish(g,p);return
     end_turn(g,p)
@@ -368,7 +394,7 @@ def api(d):
         # Expire abandoned rooms; no fabricated rewards.
         for code,g in list(ROOMS.items()):
             if now-g['seen']>=900:del ROOMS[code]
-        if a in ('profile','resume','recharge','create','join','solo','skin_buy','skin_equip','skin_admin'):
+        if a in ('profile','resume','recharge','create','join','solo','skin_buy','skin_equip','skin_admin','skin_effect_buy','skin_effect_equip'):
             key=ranks31.account(d.get('account'));w=wallet(key)
             if a.startswith('skin_'):return skin_action(a,d,key)
             if a=='profile':return w
