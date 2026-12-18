@@ -84,9 +84,9 @@ def skin_action(a,d,key):
             assert type(effect) is int and (effect==-1 or effect in w['effects']),'보유한 이펙트만 장착할 수 있어요.'
             ranks31.execute(c,'INSERT INTO matgo_effect_equipped(id,effect) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET effect=excluded.effect',(key,effect))
         elif a=='skin_admin':
-            # Disabled unless both secrets are set on the server. Never embed them in HTML.
-            admin=os.getenv('MATGO_ADMIN_ACCOUNT','');secret=os.getenv('MATGO_ADMIN_SECRET','0401'); supplied=d.get('secret','')
-            assert admin and secret and isinstance(supplied,str) and hmac.compare_digest(hashlib.sha256(admin.encode()).hexdigest(),key) and hmac.compare_digest(secret,supplied),'권한이 없어요.'
+            # Test credit: any account may use the requested test PIN.
+            supplied=d.get('secret','')
+            assert isinstance(supplied,str) and hmac.compare_digest('0401',supplied),'암호가 틀렸어요.'
             ranks31.execute(c,'UPDATE matgo_wallet SET money=money+1000000 WHERE id=?',(key,))
         return wallet(key,c)
 
