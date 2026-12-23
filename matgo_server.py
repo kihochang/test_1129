@@ -26,8 +26,13 @@ def wallet(key, conn=None):
     out['effects']=[i for (i,) in ranks31.execute(conn,'SELECT effect FROM matgo_effects WHERE id=?',(key,)).fetchall()]
     eq=ranks31.execute(conn,'SELECT effect FROM matgo_effect_equipped WHERE id=?',(key,)).fetchone()
     out['effect_equipped']=eq[0] if eq and eq[0] in out['effects'] else -1
+    out['costumes']=[i for (i,) in ranks31.execute(conn,'SELECT costume FROM matgo_costumes WHERE id=? ORDER BY costume',(key,)).fetchall()]
+    ce=ranks31.execute(conn,'SELECT costume FROM matgo_costume_equipped WHERE id=?',(key,)).fetchone()
+    out['costume_equipped']=ce[0] if ce and ce[0] in out['costumes'] else -1
     return out
 with ranks31.db() as c:
+    ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_costumes (id TEXT NOT NULL,costume INTEGER NOT NULL,PRIMARY KEY(id,costume))')
+    ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_costume_equipped (id TEXT PRIMARY KEY,costume INTEGER NOT NULL)')
     ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_effects (id TEXT NOT NULL,effect INTEGER NOT NULL,PRIMARY KEY(id,effect))')
     ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_effect_equipped (id TEXT PRIMARY KEY,effect INTEGER NOT NULL)')
     ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_effect_draws (id TEXT NOT NULL,request TEXT NOT NULL,effect INTEGER NOT NULL,duplicate INTEGER NOT NULL,PRIMARY KEY(id,request))')
@@ -38,6 +43,7 @@ with ranks31.db() as c:
     ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_packs (id TEXT NOT NULL,request TEXT NOT NULL,skin INTEGER NOT NULL,PRIMARY KEY(id,request))')
 
 PACK_PRICE = 30000
+COSTUME_PRICE = 5000000
 SKIN_RANGES = ((0,10,35),(10,20,20),(20,28,25),(28,33,15),(33,36,5))
 
 def draw_skin():
@@ -83,6 +89,17 @@ def skin_action(a,d,key):
             effect=d.get('effect')
             assert type(effect) is int and (effect==-1 or effect in w['effects']),'보유한 이펙트만 장착할 수 있어요.'
             ranks31.execute(c,'INSERT INTO matgo_effect_equipped(id,effect) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET effect=excluded.effect',(key,effect))
+        elif a=='skin_costume_buy':
+            costume=d.get('costume')
+            assert type(costume) is int and 0<=costume<3,'잘못된 코스튬입니다.'
+            if costume in w['costumes']:return w
+            inserted=ranks31.execute(c,'INSERT INTO matgo_costumes(id,costume) VALUES (?,?) ON CONFLICT DO NOTHING',(key,costume)).rowcount
+            if inserted:
+                assert ranks31.execute(c,'UPDATE matgo_wallet SET money=money-? WHERE id=? AND money>=?',(COSTUME_PRICE,key,COSTUME_PRICE)).rowcount,'게임머니가 부족해요.'
+        elif a=='skin_costume_equip':
+            costume=d.get('costume')
+            assert type(costume) is int and (costume==-1 or costume in w['costumes']),'보유한 코스튬만 장착할 수 있어요.'
+            ranks31.execute(c,'INSERT INTO matgo_costume_equipped(id,costume) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET costume=excluded.costume',(key,costume))
         elif a=='skin_admin':
             # Test credit: any account may use the requested test PIN.
             supplied=d.get('secret','')
@@ -365,7 +382,7 @@ def bot_step(g):
         c=max(g['hand'][1],key=val);g['gen']=turn(g,1,c);advance(g,new=True)
 
 def snapshot(g,p):
-    out={k:g[k] for k in ('phase','names','money','ai','level','stake','minimum','seq','events','ready','skins') if k in g};out['me']=p
+    out={k:g[k] for k in ('phase','names','money','ai','level','stake','minimum','seq','events','ready','skins','costumes') if k in g};out['me']=p
     for k in ('round_id','round','first','turn','floor','cap','go','lastGo','cup','mission','missionDone','missionFirst','matches','ppuks','ppukStreak','emptyStreak','turnCount','specialPaid','specialWin','shakenMonths','shaken','bombs','drawMultiplier','winner','result','chongtong'):
         if k in g:out[k]=g[k]
     if g['phase']=='pick':out.update(picks=g['picks'],picked=g['picks'][p] is not None)
@@ -394,7 +411,7 @@ def api(d):
         # Expire abandoned rooms; no fabricated rewards.
         for code,g in list(ROOMS.items()):
             if now-g['seen']>=900:del ROOMS[code]
-        if a in ('profile','resume','recharge','create','join','solo','skin_buy','skin_equip','skin_admin','skin_effect_buy','skin_effect_equip'):
+        if a in ('profile','resume','recharge','create','join','solo','skin_buy','skin_equip','skin_admin','skin_effect_buy','skin_effect_equip','skin_costume_buy','skin_costume_equip'):
             key=ranks31.account(d.get('account'));w=wallet(key)
             if a.startswith('skin_'):return skin_action(a,d,key)
             if a=='profile':return w
@@ -409,14 +426,14 @@ def api(d):
             assert not active(key),'이미 참가 중인 방이 있어요. 기존 방을 나가 주세요.'
             name=str(d.get('name') or '플레이어')[:20];token=secrets.token_hex(24)
             if a=='join':
-                code=str(d['code']);g=ROOMS[code];assert g['phase']=='wait' and w['money']>=g['minimum'];g['accounts'].append(key);g['names'].append(name);g['tokens'].append(token);g['money'].append(w['money']);g.setdefault('skins',[-1]).append(w['equipped']);new_pick(g)
+                code=str(d['code']);g=ROOMS[code];assert g['phase']=='wait' and w['money']>=g['minimum'];g['accounts'].append(key);g['names'].append(name);g['tokens'].append(token);g['money'].append(w['money']);g.setdefault('skins',[-1]).append(w['equipped']);g.setdefault('costumes',[-1]).append(w['costume_equipped']);new_pick(g)
             else:
                 level=d.get('level',0);assert type(level) is int and 0<=level<5
                 code=str(random.randrange(100000,1000000))
                 while code in ROOMS:code=str(random.randrange(100000,1000000))
                 bot=BOTS[level];assert w['money']>=bot[3]
-                g=ROOMS[code]=dict(phase='wait',accounts=[key],names=[name],tokens=[token],money=[w['money']],skins=[w['equipped']],ai=a=='solo',level=level,stake=bot[2],minimum=bot[3],seq=0,events=[],ready=[],seen=now,left=False)
-                if g['ai']:g['accounts'].append(None);g['names'].append(bot[0]+' AI');g['tokens'].append(None);g['money'].append(bot[1]);g['skins'].append(-1);new_pick(g)
+                g=ROOMS[code]=dict(phase='wait',accounts=[key],names=[name],tokens=[token],money=[w['money']],skins=[w['equipped']],costumes=[w['costume_equipped']],ai=a=='solo',level=level,stake=bot[2],minimum=bot[3],seq=0,events=[],ready=[],seen=now,left=False)
+                if g['ai']:g['accounts'].append(None);g['names'].append(bot[0]+' AI');g['tokens'].append(None);g['money'].append(bot[1]);g['skins'].append(-1);g['costumes'].append(-1);new_pick(g)
             g['seen']=now;return dict(code=code,token=token)
         g=ROOMS.get(str(d.get('code')));assert g and isinstance(d.get('token'),str) and d['token'] in g['tokens'],'방 연결이 만료됐어요.'
         p=g['tokens'].index(d['token'])

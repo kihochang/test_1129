@@ -223,6 +223,8 @@ def matgo_page3911(path):
         page=source.read()
     with open(os.path.join(os.path.dirname(path),'matgo_v3911.js'),'rb') as source:
         patch=source.read()
+    with open(os.path.join(os.path.dirname(path),'matgo_costume3925.js'),'rb') as source:
+        patch+=b'\n'+source.read()
     marker=b'\nmgInit();'
     if page.count(marker)!=1:
         raise ValueError('Matgo v3.9.11 initializer missing or duplicated')
@@ -242,6 +244,10 @@ def matgo_page3911(path):
         old,new=old.encode('utf-8'),new.encode('utf-8')
         if page.count(old)!=1:raise ValueError('Matgo event patch marker missing or duplicated')
         page=page.replace(old,new,1)
+    actor_marker=b"for(const e of events){$('fx').querySelectorAll("
+    if page.count(actor_marker)!=1:
+        raise ValueError('Matgo costume event marker missing or duplicated')
+    page=page.replace(actor_marker,b"for(const e of events){window.matgoCostumeActor3925=e;$('fx').querySelectorAll(",1)
     return page.replace(marker,b'\n'+patch+marker,1)
 
 class H(SimpleHTTPRequestHandler):

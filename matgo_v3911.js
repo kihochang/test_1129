@@ -1,4 +1,4 @@
-/* Matgo v3.9.24 — loaded immediately before mgInit by server.py. */
+/* Matgo v3.9.25 — loaded immediately before mgInit by server.py. */
 (() => {
     'use strict';
 
@@ -180,8 +180,9 @@
         return baseReset();
     };
 
-    function playImpact(key, to, sub, duration, sound) {
+    function playImpact(key, to, sub, duration, sound, actor) {
         sfx(sound);
+        if(window.matgoCostumeLive3925?.(key,sub,duration,actor,landingEffects))return;
         const hit = impact(key === '폭탄' ? '폭탄!' : '뻑!', to);
         hit.querySelector('.impact-badge')?.remove();
         landingEffects.append(hit);
@@ -217,7 +218,7 @@
             const last=i===cards.length-1;
             await flyIntoPile(mgCard(c.id).src, c.from, landing, last?245:205, i%2 ? 8 : -8, () => {
                 if (i === cards.length-1) {
-                    playImpact('폭탄', landing.to, '', 570, 'bomb');
+                    playImpact('폭탄', landing.to, '', 570, 'bomb',e.p);
                     landingPulse(landing.to,true);
                     pileRecoil(pile,true);
                     bombCapture={player:e.p,round:v.round_id,ids:new Set(cards.map(c=>c.id))};
@@ -265,6 +266,12 @@
             return Promise.resolve();
         }
         landingEffects.querySelectorAll('.event5').forEach(node => node.remove());
+        const actor=window.matgoCostumeActor3925;
+        if(actor&&(actor.key===key||actor.key==='결과'&&['승리','패배','나가리'].includes(key))){
+            const player=actor.key==='결과'?mgView?.me:actor.p;
+            const custom=window.matgoCostumeLive3925?.(key,sub||(player!==mgView?.me?'상대':''),duration,player);
+            if(custom)return custom;
+        }
         return baseShowEvent(key, sub, duration);
     };
     mgSlap = async function(e, v) {
@@ -280,7 +287,7 @@
             landed = true;
             landing.reveal();
             const sub = result.amount === undefined ? '' : (side === 0 ? '+' : '−')+won(result.amount);
-            playImpact(result.key, landing.to, sub, 530, ppukSounds[result.key]);
+            playImpact(result.key, landing.to, sub, 530, ppukSounds[result.key],e.p);
             landingPulse(landing.to,false);
             pileRecoil(pile,false);
         };
@@ -332,7 +339,7 @@
             const mx=cx-from.x-from.w/2,my=cy-from.y-from.h/2,dx=to.x+to.w/2-from.x-from.w/2,dy=to.y+to.h/2-from.y-from.h/2;
             const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
             const timer=setTimeout(()=>{
-                sfx('bonus');const label=document.createElement('b');label.className='bonusText3913';label.textContent='+'+c.bonus+'피';
+                sfx('bonus');if(window.matgoCostumeLive3925?.('보너스패','+'+c.bonus+'피',420,e.p,landingEffects))return;const label=document.createElement('b');label.className='bonusText3913';label.textContent='+'+c.bonus+'피';
                 Object.assign(label.style,{left:cx+'px',top:(cy+from.h*.6)+'px'});$('fx').append(label);
                 if(!reduced)burst3910(skinFx3910,cx,cy,{tier:3,color:'#ffda64',glyph:'✦'});
                 void animateEvent399(label,[{opacity:0,transform:'translate(-50%,8px)'},{offset:.25,opacity:1,transform:'translate(-50%,0) scale(1.1)'},{offset:.75,opacity:1,transform:'translate(-50%,-8px)'},{opacity:0,transform:'translate(-50%,-20px)'}],{duration:420/speed(),fill:'both'});
@@ -535,7 +542,7 @@ function openEffect(){
   q('[data-money]').textContent='보유 머니 · '+won(mgWallet?.money||0);
   draw.disabled=lever.disabled=shopBusy3910||!!pending||opening||(mgWallet?.money||0)<300000;
   q('.grid').replaceChildren();
-  names.forEach((name,i)=>{const owned=mgWallet?.effects?.includes(i),b=document.createElement('button');b.className=(owned?'owned ':'')+(selected===i?'selected3922':'');b.innerHTML='<span class="effectDot3923" style="--effect-color:'+colors[i]+'"></span><small>'+name+'</small><em>'+(mgWallet?.effect_equipped===i?'장착 중':owned?'보유 중':'미보유')+'</em>';b.onclick=()=>{if(opening)return;play(i);refresh()};q('.grid').append(b)});
+  names.forEach((name,i)=>{const owned=mgWallet?.effects?.includes(i),b=document.createElement('button');b.className=(owned?'owned ':'')+(selected===i?'selected3922':'');b.innerHTML='<span>'+glyphs[i]+'</span><small>'+name+'</small><em>'+(mgWallet?.effect_equipped===i?'장착 중':owned?'보유 중':'미보유')+'</em>';b.onclick=()=>{if(opening)return;play(i);refresh()};q('.grid').append(b)});
   q('[data-equip]').disabled=shopBusy3910||!!pending||opening||!mgWallet?.effects?.includes(selected)||mgWallet?.effect_equipped===selected;
   q('[data-equip]').textContent=mgWallet?.effect_equipped===selected?'장착 중':'장착';
  }
