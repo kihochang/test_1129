@@ -7,11 +7,13 @@ const valid=t=>Number.isInteger(t)&&t>=0&&t<3;
 const src=(t,i)=>'/art/costume-'+['royal','wizard','chef'][t]+'-'+(i<15?'base':'extra')+'3925.webp';
 function indexOf(key){return labels.indexOf(/^\d+고$/.test(key)?'고':key)}
 function sprite(el,t,i){
- const doc=el.ownerDocument,n=i<15?i:i-15,cols=i<15?5:6,rows=3;let img=el.querySelector('img');
- if(!img){img=doc.createElement('img');img.alt='';img.draggable=false;el.replaceChildren(img)}
- const path=src(t,i);if(img.dataset.src!==path){img.src=path;img.dataset.src=path}
+ const doc=el.ownerDocument,n=i<15?i:i-15,cols=i<15?5:6,rows=3,w=1536/cols,h=1024/rows,ns='http://www.w3.org/2000/svg';
+ let svg=el.querySelector('svg[data-costume-sprite]'),tile,img;
+ if(!svg){svg=doc.createElementNS(ns,'svg');svg.setAttribute('data-costume-sprite','');svg.setAttribute('aria-hidden','true');svg.setAttribute('preserveAspectRatio','xMidYMid meet');Object.assign(svg.style,{display:'block',width:'100%',height:'100%',overflow:'hidden'});tile=doc.createElementNS(ns,'svg');tile.setAttribute('overflow','hidden');img=doc.createElementNS(ns,'image');tile.append(img);svg.append(tile);el.replaceChildren(svg)}else{tile=svg.firstElementChild;img=tile.firstElementChild}
+ svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+ tile.setAttribute('width',w);tile.setAttribute('height',h);tile.setAttribute('viewBox',`${(n%cols)*w} ${Math.floor(n/cols)*h} ${w} ${h}`);
+ img.setAttribute('width','1536');img.setAttribute('height','1024');img.setAttribute('href',src(t,i));img.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',src(t,i));
  el.style.position=el.style.position||'relative';el.style.overflow='hidden';
- Object.assign(img.style,{position:'absolute',width:cols*100+'%',height:rows*100+'%',maxWidth:'none',maxHeight:'none',objectFit:'fill',display:'block',left:-n%cols*100+'%',top:-Math.floor(n/cols)*100+'%'});
 }
 const style=document.createElement('style');style.textContent=`
 #shop3910.shopPaged3910 .shopNav3910{grid-template-columns:repeat(6,minmax(0,1fr))!important}
@@ -32,7 +34,7 @@ function getTheme(p){const w=mgView?.costumes?.[p];return valid(w)?w:-1}
 function soundFor(i){return ['win','bad','bomb','shake','go','stop','ppuk','thirdPpuk3920','jjok','ttadak','sweep','bad','bonus','chongtong','draw','firstPpuk3920','secondPpuk3920','selfppuk','eatppuk','ttadak','win','missionSuccess','missionSuccess','missionSuccess','missionSuccess','missionSuccess','missionSuccess','missionSuccess','missionSuccess','missionSuccess','missionSuccess','missionStart','missionSuccess'][i]}
 function keyFrames(i){
  if([3,9,19].includes(i))return [{transform:'scale(.76)',opacity:0},{offset:.19,transform:'rotate(-9deg)',opacity:1},{offset:.35,transform:'rotate(9deg)'},{offset:.52,transform:'rotate(-8deg)'},{offset:.69,transform:'rotate(7deg)'},{transform:'none'}];
- if([1,6,7,11,14,15,16].includes(i))return [{transform:'scale(.83)',opacity:0},{offset:.20,opacity:1,transform:'translateY(-10px) rotate(-5deg)'},{offset:.41,transform:'translateY(7px) scale(1,.91)'},{offset:.63,transform:'rotate(4deg)'},{transform:'translateY(7px) rotate(-3deg)'}];
+ if([1,6,7,11,14,15,16].includes(i))return [{transform:'scale(.83)',opacity:0},{offset:.20,opacity:1,transform:'translateY(-10px) rotate(-5deg)'},{offset:.41,transform:'translateY(7px) scale(.95)'},{offset:.63,transform:'rotate(4deg)'},{transform:'translateY(7px) rotate(-3deg)'}];
  if([2,8,10,12,17,18].includes(i))return [{transform:'translateX(-22px) scale(.79)',opacity:0},{offset:.23,transform:'translateX(10px) rotate(7deg)',opacity:1},{offset:.48,transform:'translateX(-4px) rotate(-4deg)'},{transform:'none'}];
  return [{transform:'translateY(14px) scale(.75)',opacity:0},{offset:.22,transform:'translateY(-16px) scale(1.06)',opacity:1},{offset:.51,transform:'translateY(0) rotate(-3deg)'},{offset:.74,transform:'translateY(-5px) rotate(3deg)'},{transform:'none'}];
 }

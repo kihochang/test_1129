@@ -382,7 +382,7 @@ def bot_step(g):
         c=max(g['hand'][1],key=val);g['gen']=turn(g,1,c);advance(g,new=True)
 
 def snapshot(g,p):
-    out={k:g[k] for k in ('phase','names','money','ai','level','stake','minimum','seq','events','ready','skins','costumes') if k in g};out['me']=p
+    out={k:g[k] for k in ('phase','names','money','ai','level','stake','minimum','seq','events','ready','skins','costumes','effects') if k in g};out['me']=p
     for k in ('round_id','round','first','turn','floor','cap','go','lastGo','cup','mission','missionDone','missionFirst','matches','ppuks','ppukStreak','emptyStreak','turnCount','specialPaid','specialWin','shakenMonths','shaken','bombs','drawMultiplier','winner','result','chongtong'):
         if k in g:out[k]=g[k]
     if g['phase']=='pick':out.update(picks=g['picks'],picked=g['picks'][p] is not None)
@@ -426,14 +426,14 @@ def api(d):
             assert not active(key),'이미 참가 중인 방이 있어요. 기존 방을 나가 주세요.'
             name=str(d.get('name') or '플레이어')[:20];token=secrets.token_hex(24)
             if a=='join':
-                code=str(d['code']);g=ROOMS[code];assert g['phase']=='wait' and w['money']>=g['minimum'];g['accounts'].append(key);g['names'].append(name);g['tokens'].append(token);g['money'].append(w['money']);g.setdefault('skins',[-1]).append(w['equipped']);g.setdefault('costumes',[-1]).append(w['costume_equipped']);new_pick(g)
+                code=str(d['code']);g=ROOMS[code];assert g['phase']=='wait' and w['money']>=g['minimum'];g['accounts'].append(key);g['names'].append(name);g['tokens'].append(token);g['money'].append(w['money']);g.setdefault('skins',[-1]).append(w['equipped']);g.setdefault('costumes',[-1]).append(w['costume_equipped']);g.setdefault('effects',[-1]).append(w['effect_equipped']);new_pick(g)
             else:
                 level=d.get('level',0);assert type(level) is int and 0<=level<5
                 code=str(random.randrange(100000,1000000))
                 while code in ROOMS:code=str(random.randrange(100000,1000000))
                 bot=BOTS[level];assert w['money']>=bot[3]
-                g=ROOMS[code]=dict(phase='wait',accounts=[key],names=[name],tokens=[token],money=[w['money']],skins=[w['equipped']],costumes=[w['costume_equipped']],ai=a=='solo',level=level,stake=bot[2],minimum=bot[3],seq=0,events=[],ready=[],seen=now,left=False)
-                if g['ai']:g['accounts'].append(None);g['names'].append(bot[0]+' AI');g['tokens'].append(None);g['money'].append(bot[1]);g['skins'].append(-1);g['costumes'].append(-1);new_pick(g)
+                g=ROOMS[code]=dict(phase='wait',accounts=[key],names=[name],tokens=[token],money=[w['money']],skins=[w['equipped']],costumes=[w['costume_equipped']],effects=[w['effect_equipped']],ai=a=='solo',level=level,stake=bot[2],minimum=bot[3],seq=0,events=[],ready=[],seen=now,left=False)
+                if g['ai']:g['accounts'].append(None);g['names'].append(bot[0]+' AI');g['tokens'].append(None);g['money'].append(bot[1]);g['skins'].append(-1);g['costumes'].append(-1);g['effects'].append(-1);new_pick(g)
             g['seen']=now;return dict(code=code,token=token)
         g=ROOMS.get(str(d.get('code')));assert g and isinstance(d.get('token'),str) and d['token'] in g['tokens'],'방 연결이 만료됐어요.'
         p=g['tokens'].index(d['token'])

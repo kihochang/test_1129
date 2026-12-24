@@ -512,9 +512,10 @@ function burstEffect(host,i,x,y){
 const slap=mgSlap;
 mgSlap=async function(e,v){
  await slap(e,v);
- if(e.p!==v.me||!(mgWallet?.effect_equipped>=0)||!(e.ids?.[0]>=0))return;
+ const effect=v.effects?.[e.p]??(e.p===v.me?mgWallet?.effect_equipped:-1);
+ if(!Number.isInteger(effect)||effect<0||effect>=10||!(e.ids?.[0]>=0))return;
  const card=mgFind(e.ids[0]),target=pos(card)||mgFloorTarget(mgCard(e.ids[0])).to;
- if(target)burstEffect(skinFx3910,mgWallet.effect_equipped,target.x+target.w/2,target.y+target.h/2);
+ if(target)burstEffect(skinFx3910,effect,target.x+target.w/2,target.y+target.h/2);
 };
 
 function openEffect(){
