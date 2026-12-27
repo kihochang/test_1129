@@ -214,7 +214,7 @@ function openWish(){
     const frame=document.createElement('iframe');
     frame.title='별빛 서원 · 십이지 소환';
     frame.allow='autoplay';
-    frame.src='/art/wish3929/index.html?v=3930';
+    frame.src='/art/wish3929/index.html?v=3931';
     host.append(frame);document.body.append(host);
 }
 window.matgoWishBridge3929={

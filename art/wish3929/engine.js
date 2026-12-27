@@ -20,15 +20,23 @@ class WishEngine {
  }
  makeLayout(){
   const W=this.W,H=this.H,p=this.portrait,water=this.poolFrame(0);
+  const touch=44/this.scale, pad=p?52:70;
+  const tabH=Math.max(p?115:95,touch), tabGap=p?24:30;
+  const secondRow=!p&&W<1500;
+  const tabW=p?480:Math.min(344,(W-(secondRow?2*pad:780)-tabGap)/2);
+  const tabY=p?178:secondRow?125:25;
+  const footerH=Math.max(p?87:65,touch), footerY=H-footerH-22;
+  const mainH=Math.max(112,touch), mainY=footerY-20-mainH;
   return {
+   footerH,footerY,
    W,H,p,centre:{x:W*.55,y:p?water.y-90:H*.47},water,
-   tabs:p?[{x:48,y:178,w:480,h:82},{x:552,y:178,w:480,h:82}]:[{x:W*.5-290,y:43,w:275,h:68},{x:W*.5+15,y:43,w:275,h:68}],
-   main:p?{x:130,y:H-390,w:820,h:130}:{x:W*.55-250,y:H-75-Math.max(112,44/this.scale),w:500,h:Math.max(112,44/this.scale)},
-   stock:p?{x:90,y:H-620,w:900,h:130}:{x:W*.55-Math.min(900,W*.52)/2,y:H-350,w:Math.min(900,W*.52),h:110},
+   tabs:[{x:W/2-tabGap/2-tabW,y:tabY,w:tabW,h:tabH},{x:W/2+tabGap/2,y:tabY,w:tabW,h:tabH}],
+   main:p?{x:130,y:H-390,w:820,h:130}:{x:W*.55-250,y:mainY,w:500,h:mainH},
+   stock:p?{x:90,y:H-620,w:900,h:130}:{x:W*.55-Math.min(900,W*.52)/2,y:Math.min(H-350,mainY-130),w:Math.min(900,W*.52),h:110},
    candidate:p?{x:64,y:H*(H<1900?.43:.54),w:952,h:H<1900?200:280}:{x:W-292,y:H*.29,w:230,h:365},
    slots:p?[{x:W*.30,y:H*.39},{x:W*.74,y:H*.39}]:[{x:W*.405,y:H*.51},{x:W*.705,y:H*.51}],
    gate:{x:W*(p?.52:.55),y:p?H*.345:H*.435,h:p?Math.min(650,H*.31):560},
-   footerY:H-(p?90:26),pad:p?52:70
+   pad
   };
  }
  sceneTransform(stage,camera=0){
@@ -387,7 +395,7 @@ class WishEngine {
  button(id,r,label,options={}){
   const g=this.g,disabled=!!options.disabled;g.save();g.globalAlpha*=disabled?.42:1;
   if(options.gold){const grad=g.createLinearGradient(r.x,r.y,r.x,r.y+r.h);grad.addColorStop(0,'#fff1c6');grad.addColorStop(.38,'#ebc980');grad.addColorStop(1,'#ba8746');this.panel(r.x,r.y,r.w,r.h,grad,'#ffdf9e',options.r||18);this.rounded(r.x+4,r.y+4,r.w-8,r.h-8,(options.r||18)-3);g.strokeStyle='#fff4d48c';g.lineWidth=1;g.stroke();}
-  else this.panel(r.x,r.y,r.w,r.h,options.fill||'rgba(17,24,44,.80)',options.active?'#edcf94':'#b59a745c',options.r||14);
+  else {this.panel(r.x,r.y,r.w,r.h,options.fill||'rgba(17,24,44,.80)',options.active?'#edcf94':'#b59a745c',options.r||14);if(options.active){this.rounded(r.x+2,r.y+2,r.w-4,r.h-4,options.r||14);g.strokeStyle='#edcf94';g.lineWidth=2;g.stroke();}}
   this.text(label,r.x+r.w/2,r.y+r.h*(options.sub?.40:.5),options.size||29,options.gold?'#4c341e':options.active?'#ffe7b5':'#d3c8bf','center',options.serif||false);
   if(options.sub)this.text(options.sub,r.x+r.w/2,r.y+r.h*.76,options.subSize||19,options.gold?'#72542f':'#ab9ba0','center');
   g.restore();this.buttons.push({id,...r,label,disabled});
@@ -430,7 +438,7 @@ class WishEngine {
   this.text('보유 게임머니',W-(p?327:347),p?79:64,p?18:15,'#b8a990');
   this.text((s.money/10000).toLocaleString('ko-KR')+'만원',W-(p?327:347),p?112:92,p?30:27,'#f8e5bf');
   this.soundButton({x:W-(p?90:93),y:p?57:48,w:p?65:60,h:p?70:57});
-  tabs.forEach((r,i)=>this.button('stage-'+i,r,i?'2. 전설패 도전':'1. 구슬 뽑기',{active:s.stage===i,size:p?30:24,serif:true}));
+  tabs.forEach((r,i)=>this.button('stage-'+i,r,i?'2. 전설패 도전':'1. 구슬 뽑기',{active:s.stage===i,size:Math.min(r.w/8.2,Math.max(p?39:32,14/this.scale)),serif:true,fill:s.stage===i?'rgba(42,48,66,.96)':'rgba(17,24,44,.88)'}));
   const c=candidate,cardH=p?c.h-25:240,cardW=cardH*.595;
   this.image(this.assets.cards[s.candidate],c.x+(p?70:(c.w-cardW)/2),c.y,cardW,cardH);
   if(p){
@@ -454,9 +462,11 @@ class WishEngine {
   }
   const link=p?{x:main.x,y:H-225,w:main.w,h:80}:{x:main.x+main.w+30,y:main.y+(main.h-80)/2,w:Math.min(350,W-main.x-main.w-55),h:80};
   if(s.stage&&!ready)this.textLink('to-draw',link,'구슬 더 뽑으러 가기  ›');
-  const fY=H-(p?94:65);
-  this.button('rules',{x:pad,y:fY,w:p?285:225,h:p?58:43},'방법 · 확률 안내',{size:p?23:18});
-  this.button('exit-shop',{x:W-pad-(p?285:225),y:fY,w:p?285:225,h:p?58:43},'상점으로 돌아가기',{size:p?23:18});
+  const fY=this.layout.footerY, fH=this.layout.footerH;
+  const exitW=Math.min((W-2*pad-20)/2,Math.max(p?428:338,145/this.scale));
+  const rulesW=Math.min((W-2*pad-20)/2,Math.max(p?285:225,115/this.scale));
+  this.button('rules',{x:pad,y:fY,w:rulesW,h:fH},'방법 · 확률 안내',{size:Math.min(rulesW/8,Math.max(p?23:18,12/this.scale))});
+  this.button('exit-shop',{x:W-pad-exitW,y:fY,w:exitW,h:fH},'상점으로 돌아가기',{size:Math.min(exitW/9,Math.max(p?35:27,14/this.scale)),active:true,fill:'rgba(30,40,55,.96)'});
  }
  soundButton(r){
   this.panel(r.x,r.y,r.w,r.h,'#0d172cae','#bda47366',14);const g=this.g,x=r.x+r.w/2,y=r.y+r.h/2;
