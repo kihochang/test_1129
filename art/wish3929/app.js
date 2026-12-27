@@ -171,13 +171,15 @@
 
   function resize() {
     if (!engine) return;
-    const width = document.documentElement.clientWidth;
-    const height = window.visualViewport?.height || window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    engine.resize(width, height, dpr);
-    canvas.style.width = width + 'px';
-    canvas.style.height = height + 'px';
-    hitLayer.style.height = height + 'px';
+    // Both layers use the same actual iframe viewport, not the outer game's scaled stage.
+    const rect = canvas.getBoundingClientRect();
+    const width = Math.round(rect.width);
+    const height = Math.round(rect.height);
+    if (width < 1 || height < 1) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(4000000 / (width * height)), 4096 / Math.max(width, height));
+    if (engine.width !== width || engine.height !== height || engine.pixelRatio !== dpr) {
+      engine.resize(width, height, dpr);
+    }
     engine.render();
     syncControls();
   }
@@ -204,6 +206,8 @@
     announce();
     window.addEventListener('resize', resize);
     window.visualViewport?.addEventListener('resize', resize);
+    window.addEventListener('pageshow', resize);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(canvas);
     document.addEventListener('visibilitychange', () => { previous = performance.now(); });
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape' && ['catalog', 'rules'].includes(engine.screen)) action('close');

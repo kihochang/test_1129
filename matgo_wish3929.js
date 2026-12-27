@@ -142,8 +142,9 @@ mobileDetailHtml3910=function(s){
 };
 const css=document.createElement('style');
 css.textContent=`
-#shop3910 #wishHost3929{position:fixed;inset:0;z-index:500;background:#0c1427;overflow:hidden}
-#shop3910 #wishHost3929 iframe{display:block;width:100%;height:100%;border:0}
+#wishHost3929{position:fixed;inset:0;z-index:2147483000;background:#0c1427;overflow:hidden;box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);display:flex;min-width:0;min-height:0}
+#wishHost3929 iframe{display:block;flex:1 1 0;width:0;min-width:0;height:100%;max-width:100%;border:0;background:#0c1427}
+body:has(#wishHost3929){background:#0c1427!important}
 #shop3910.shopPaged3910 .shopNav3910{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-rows:auto!important}
 #shop3910 .shopNav3910 button[data-wish]{background:linear-gradient(#fff6da,#e6c98c);color:#614324;font-weight:900;border-color:#a78342}
 `;
@@ -213,8 +214,8 @@ function openWish(){
     const frame=document.createElement('iframe');
     frame.title='별빛 서원 · 십이지 소환';
     frame.allow='autoplay';
-    frame.src='/art/wish3929/index.html';
-    host.append(frame);shop3910.append(host);
+    frame.src='/art/wish3929/index.html?v=3930';
+    host.append(frame);document.body.append(host);
 }
 window.matgoWishBridge3929={
     pending,

@@ -14,8 +14,9 @@ class WishEngine {
  resize(width,height,dpr=1){
   this.width=width;this.height=height;this.portrait=height>width*1.14;
   this.H=this.portrait?1080*height/width:1080;this.W=this.portrait?1080:1080*width/height;
-  this.scale=width/this.W;this.canvas.width=Math.round(width*dpr);this.canvas.height=Math.round(height*dpr);
-  this.g.setTransform(dpr*this.scale,0,0,dpr*this.scale,0,0);this.layout=this.makeLayout();
+  this.scale=width/this.W;this.pixelRatio=dpr;this.canvas.width=Math.round(width*dpr);this.canvas.height=Math.round(height*dpr);
+  this.g.setTransform(this.canvas.width/this.W,0,0,this.canvas.height/this.H,0,0);
+  this.g.imageSmoothingEnabled=true;this.g.imageSmoothingQuality='high';this.layout=this.makeLayout();
  }
  makeLayout(){
   const W=this.W,H=this.H,p=this.portrait,water=this.poolFrame(0);
