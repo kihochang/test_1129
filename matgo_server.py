@@ -1,5 +1,5 @@
 """Server-authoritative matgo. Shares the playground account identity, not its ranks."""
-import random, secrets, time, threading, datetime, copy, os, hmac, re, hashlib
+import random, secrets, time, threading, datetime, copy, os, hmac, re, hashlib, json
 from zoneinfo import ZoneInfo
 import ranks31
 
@@ -29,6 +29,8 @@ def wallet(key, conn=None):
     out['costumes']=[i for (i,) in ranks31.execute(conn,'SELECT costume FROM matgo_costumes WHERE id=? ORDER BY costume',(key,)).fetchall()]
     ce=ranks31.execute(conn,'SELECT costume FROM matgo_costume_equipped WHERE id=?',(key,)).fetchone()
     out['costume_equipped']=ce[0] if ce and ce[0] in out['costumes'] else -1
+    stock=ranks31.execute(conn,'SELECT common,rare FROM matgo_wish_stock WHERE id=?',(key,)).fetchone()
+    out['wish']={'common':stock[0] if stock else 0,'rare':stock[1] if stock else 0}
     return out
 with ranks31.db() as c:
     ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_costumes (id TEXT NOT NULL,costume INTEGER NOT NULL,PRIMARY KEY(id,costume))')
@@ -41,6 +43,54 @@ with ranks31.db() as c:
     ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_skins (id TEXT NOT NULL,skin INTEGER NOT NULL,qty INTEGER NOT NULL DEFAULT 1,PRIMARY KEY(id,skin))')
     ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_equipped (id TEXT PRIMARY KEY,skin INTEGER NOT NULL)')
     ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_packs (id TEXT NOT NULL,request TEXT NOT NULL,skin INTEGER NOT NULL,PRIMARY KEY(id,request))')
+
+    ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_wish_stock (id TEXT PRIMARY KEY,common INTEGER NOT NULL DEFAULT 0,rare INTEGER NOT NULL DEFAULT 0,CHECK(common>=0 AND common<5),CHECK(rare>=0))')
+    ranks31.execute(c,'CREATE TABLE IF NOT EXISTS matgo_wish_requests (id TEXT NOT NULL,request TEXT NOT NULL,action TEXT NOT NULL,count INTEGER NOT NULL,result TEXT NOT NULL,PRIMARY KEY(id,request))')
+
+WISH_PRICE = 100000
+WISH_FIRST_SKIN = 36
+WISH_SKIN_COUNT = 10
+WISH_RARE_RATE = 20
+WISH_FUSION_RATE = 10
+
+def wish_action(c,a,d,key):
+    """Commit payment, material exchange and reward together before returning an animation result."""
+    request=d.get('request','')
+    assert isinstance(request,str) and re.fullmatch(r'[a-f0-9]{32}',request),'잘못된 구매 요청'
+    count=d.get('count',1)
+    assert type(count) is int and (count in (1,5) if a=='skin_wish_draw' else count==1),'잘못된 뽑기 횟수'
+    # Lock this player's wallet in the database as well as the process-wide API lock.
+    ranks31.execute(c,'UPDATE matgo_wallet SET money=money WHERE id=?',(key,))
+    prior=ranks31.execute(c,'SELECT action,count,result FROM matgo_wish_requests WHERE id=? AND request=?',(key,request)).fetchone()
+    if prior:
+        assert prior[0]==a and prior[1]==count,'다른 요청에 사용된 번호예요.'
+        return dict(result=json.loads(prior[2]),profile=wallet(key,c))
+    w=wallet(key,c)
+    common,rare=w['wish']['common'],w['wish']['rare']
+    result={'before':{'common':common,'rare':rare},'outcomes':[]}
+    if a=='skin_wish_draw':
+        cost=WISH_PRICE*count
+        assert ranks31.execute(c,'UPDATE matgo_wallet SET money=money-? WHERE id=? AND money>=?',(cost,key,cost)).rowcount,'게임머니가 부족해요.'
+        for _ in range(count):
+            if secrets.randbelow(100)<WISH_RARE_RATE:
+                rare+=1;outcome='rare'
+            else:
+                common+=1;outcome='common'
+                if common==5:common=0;rare+=1;outcome='refined'
+            result['outcomes'].append(outcome)
+    else:
+        assert rare>=2,'빛나는 구슬 2개가 필요해요.'
+        rare-=2
+        if secrets.randbelow(100)<WISH_FUSION_RATE:
+            index=secrets.randbelow(WISH_SKIN_COUNT)
+            skin=WISH_FIRST_SKIN+index
+            result.update(outcomes=['legend'],index=index,duplicate=bool(w['owned'].get(str(skin),0)))
+            ranks31.execute(c,'INSERT INTO matgo_skins(id,skin,qty) VALUES (?,?,1) ON CONFLICT(id,skin) DO UPDATE SET qty=matgo_skins.qty+1',(key,skin))
+        else:
+            rare+=1;result['outcomes']=['fail']
+    ranks31.execute(c,'INSERT INTO matgo_wish_stock(id,common,rare) VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET common=excluded.common,rare=excluded.rare',(key,common,rare))
+    ranks31.execute(c,'INSERT INTO matgo_wish_requests(id,request,action,count,result) VALUES (?,?,?,?,?)',(key,request,a,count,json.dumps(result,separators=(',',':'))))
+    return dict(result=result,profile=wallet(key,c))
 
 PACK_PRICE = 30000
 COSTUME_PRICE = 5000000
@@ -58,6 +108,7 @@ def skin_action(a,d,key):
     assert not active(key),'대결방을 나간 뒤 이용해 주세요.'
     with ranks31.db() as c:
         w=wallet(key,c)
+        if a in ('skin_wish_draw','skin_wish_fuse'):return wish_action(c,a,d,key)
         if a=='skin_buy':
             request=d.get('request','')
             assert isinstance(request,str) and re.fullmatch(r'[a-f0-9]{32}',request),'잘못된 구매 요청'
@@ -73,7 +124,7 @@ def skin_action(a,d,key):
             return dict(skin=skin,profile=wallet(key,c))
         if a=='skin_equip':
             skin=d.get('skin')
-            assert type(skin) is int and (skin==-1 or 0<=skin<36 and str(skin) in w['owned']),'보유한 스킨만 장착할 수 있어요.'
+            assert type(skin) is int and (skin==-1 or 0<=skin<WISH_FIRST_SKIN+WISH_SKIN_COUNT and str(skin) in w['owned']),'보유한 스킨만 장착할 수 있어요.'
             ranks31.execute(c,'INSERT INTO matgo_equipped(id,skin) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET skin=excluded.skin',(key,skin))
         elif a=='skin_effect_buy':
             request=d.get('request','')
@@ -411,7 +462,7 @@ def api(d):
         # Expire abandoned rooms; no fabricated rewards.
         for code,g in list(ROOMS.items()):
             if now-g['seen']>=900:del ROOMS[code]
-        if a in ('profile','resume','recharge','create','join','solo','skin_buy','skin_equip','skin_admin','skin_effect_buy','skin_effect_equip','skin_costume_buy','skin_costume_equip'):
+        if a in ('profile','resume','recharge','create','join','solo','skin_buy','skin_equip','skin_admin','skin_effect_buy','skin_effect_equip','skin_costume_buy','skin_costume_equip','skin_wish_draw','skin_wish_fuse'):
             key=ranks31.account(d.get('account'));w=wallet(key)
             if a.startswith('skin_'):return skin_action(a,d,key)
             if a=='profile':return w
