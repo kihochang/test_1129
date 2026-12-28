@@ -227,6 +227,9 @@ def matgo_page3911(path):
         patch+=b'\n'+source.read()
     with open(os.path.join(os.path.dirname(path),'matgo_wish3929.js'),'rb') as source:
         patch+=b'\n'+source.read()
+    for relative in ('art/wish3929/effects3932.js','matgo_wish3932.js'):
+        with open(os.path.join(os.path.dirname(path),relative),'rb') as source:
+            patch+=b'\n'+source.read()
     marker=b'\nmgInit();'
     if page.count(marker)!=1:
         raise ValueError('Matgo v3.9.11 initializer missing or duplicated')

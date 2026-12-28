@@ -111,6 +111,10 @@
   }
   async function action(id) {
     if (paying) return;
+    if(id==='effect-preview'&&engine.screen==='prize'&&engine.seq?.outcome==='legend'){
+      window.MatgoWishPreview3932.open(engine.seq.index,bridge,p=>engine.setProfile(p),()=>{engine.render();syncControls();});
+      return;
+    }
     if (id === 'exit-shop') { await bridge.close(); return; }
     audioReady = unlockAudio();
     audioReady.then(() => {
@@ -216,7 +220,7 @@
     function frame(now) {
       const dt = Math.min(.1, (now - previous) / 1000);
       previous = now;
-      if (!document.hidden) {
+      if (!document.hidden && !window.MatgoWishPreview3932.isOpen()) {
         engine.update(dt);
         if (reducedMotion && engine.screen === 'sequence') {
           // Preserve the deliberate tap-to-open step while reducing travel time.

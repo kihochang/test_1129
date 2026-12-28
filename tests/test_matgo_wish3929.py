@@ -49,10 +49,13 @@ class WishTest(unittest.TestCase):
             r = self.call("skin_wish_fuse", "d"*32, count=1)
         self.assertEqual(r["result"]["index"], 9)
         self.assertEqual(r["profile"]["owned"]["45"], 1)
+        self.assertEqual(r["result"]["effect"],19)
+        self.assertIn(19,r["profile"]["effects"])
         with patch.object(matgo.secrets, "randbelow", side_effect=[0, 9]):
             r = self.call("skin_wish_fuse", "e"*32, count=1)
         self.assertTrue(r["result"]["duplicate"])
         self.assertEqual(r["profile"]["owned"]["45"], 2)
+        self.assertEqual(r["profile"]["effects"].count(19),1)
         self.assertEqual(self.call("skin_wish_fuse", "e"*32, count=1), r)
         self.assertEqual(self.call("skin_equip", skin=45)["equipped"], 45)
         with self.assertRaises(AssertionError):
@@ -65,6 +68,36 @@ class WishTest(unittest.TestCase):
         with self.assertRaises(AssertionError):
             self.call("skin_wish_draw", "9"*32, count=1)
         matgo.api({"action":"leave", **room})
+
+    def test_zodiac_effect_entitlement_and_independent_background(self):
+        # Account with a pre-patch zodiac skin gets the effect without paying.
+        with ranks31.db() as conn:
+            ranks31.execute(conn,"INSERT INTO matgo_skins(id,skin,qty) VALUES (?,?,?)",(self.key,43,2))
+        first=self.call("profile")
+        self.assertEqual(first["effects"],[17])
+        self.assertEqual(first["background_equipped"],-2)
+        self.assertEqual(first["money"],1000000)
+        with self.assertRaises(AssertionError):
+            self.call("skin_effect_equip",effect=10)
+        with self.assertRaises(AssertionError):
+            self.call("skin_wish_bg_equip",background=36)
+        self.assertEqual(self.call("skin_effect_equip",effect=17)["effect_equipped"],17)
+        self.assertEqual(self.call("skin_wish_bg_equip",background=43)["background_equipped"],43)
+        profile=self.call("skin_equip",skin=-1)
+        self.assertEqual((profile["equipped"],profile["background_equipped"],profile["effect_equipped"]),(-1,43,17))
+        room=self.call("solo",level=0)
+        snapshot=matgo.api({"action":"state",**room})
+        self.assertEqual(snapshot["backgrounds"],[43,-2])
+        self.assertEqual(snapshot["effects"],[17,-1])
+        self.assertEqual(snapshot["skins"],[-1,-1])
+        matgo.api({"action":"leave",**room})
+        self.assertEqual(self.call("skin_wish_bg_equip",background=-1)["background_equipped"],-1)
+        self.assertEqual(self.call("skin_wish_bg_equip",background=-2)["background_equipped"],-2)
+        # Legacy gacha only yields legacy effect IDs.
+        with patch.object(matgo.secrets,"randbelow",return_value=7):
+            draw=self.call("skin_effect_buy","a"*32)
+        self.assertEqual(draw["effect"],7)
+        self.assertEqual(draw["profile"]["effects"],[7,17])
 
     def test_failure_atomic_and_legacy_card_pack(self):
         with self.assertRaises(AssertionError):

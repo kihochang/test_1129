@@ -214,11 +214,12 @@ function openWish(){
     const frame=document.createElement('iframe');
     frame.title='별빛 서원 · 십이지 소환';
     frame.allow='autoplay';
-    frame.src='/art/wish3929/index.html?v=3931';
+    frame.src='/art/wish3929/index.html?v=3932';
     host.append(frame);document.body.append(host);
 }
 window.matgoWishBridge3929={
     pending,
+    lowQuality:()=>legendMode3928==='low',
     async profile(){
         const p=await mgFetch('profile');mgProfile(p);return p;
     },
@@ -241,6 +242,14 @@ window.matgoWishBridge3929={
             sessionStorage.removeItem(pendingKey);
             return {...data,action:p.action,count:p.count};
         }finally{buying=false;shopBusy3910=false}
+    },
+    async equip(kind,value){
+        if(buying||shopBusy3910||mgAuth||!$('wishHost3929'))throw Error('진행 중인 작업을 마쳐 주세요.');
+        const actions={card:['skin_equip','skin'],background:['skin_wish_bg_equip','background'],effect:['skin_effect_equip','effect']};
+        const rule=actions[kind];if(!rule||!Number.isInteger(value))throw Error('잘못된 요청');
+        buying=true;shopBusy3910=true;
+        try{const p=await mgFetch(rule[0],{[rule[1]]:value});mgProfile(p);return p}
+        finally{buying=false;shopBusy3910=false}
     },
     async close(){
         if(buying)return;

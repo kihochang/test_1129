@@ -735,12 +735,14 @@ class WishEngine {
   const float=Math.sin(this.clock*1.3)*3;this.image(this.assets.cards[q.index],geo.x-geo.h*.595/2,geo.y-geo.h/2+float,geo.h*.595,geo.h);
   this.motes(.9,'#ffdfb0',geo.x,geo.y,geo.h*.75);
   this.text(q.preview?'수호령 도감':'전설의 인연',W*.55,H*(p?.125:.10),p?76:82,'#ffe4a7','center',true);
-  this.text(q.preview?'카드와 전용 배경을 살펴보세요':'두 소원이, 하나의 전설이 되었습니다',W*.55,H*(p?.195:.16),p?28:25,'#fff0d1','center');
+  this.text(q.preview?'카드 · 전용 배경 · 신수 이펙트':'두 소원이, 하나의 전설이 되었습니다',W*.55,H*(p?.195:.16),p?28:25,'#fff0d1','center');
   this.text(t.name+' · '+t.animal,W*.55,H*(p?.68:.81),p?65:55,'#fff0cd','center',true);
-  this.text(q.preview?(this.state.owned[q.index]?'보유 '+this.state.owned[q.index]+'개':'미보유 · 별빛 서원 전용'):q.duplicate?'다시 만난 반가운 인연 · 보유 +1':'새로운 수호령과 전용 배경 획득',W*.55,H*(p?.728:.865),p?28:24,'#e7cba4','center');
+  this.text(q.preview?(this.state.owned[q.index]?'보유 '+this.state.owned[q.index]+'개':'미보유 · 별빛 서원 전용'):q.duplicate?'다시 만난 반가운 인연 · 보유 +1':'전설패 · 배경 · 신수 이펙트 획득',W*.55,H*(p?.728:.865),p?28:24,'#e7cba4','center');
   if(this.screen==='prize'){
    this.button('main',{x:W*.55-(p?380:205),y:H-(p?300:122),w:p?760:410,h:p?115:80},q.preview?'정원으로 돌아가기':'이 인연 간직하기',{gold:true,size:p?39:29,serif:true});
-   this.button('back-result',{x:p?W/2-160:W-330,y:p?H-130:55,w:p?320:260,h:p?66:58},'전용 배경 감상',{size:p?24:21});
+   const previewH=Math.max(p?78:65,44/this.scale),previewW=p?370:Math.max(260,140/this.scale);
+   this.button('back-result',{x:p?W/2-390:W-previewW-70,y:p?H-previewH-20:55,w:previewW,h:previewH},'전용 배경 감상',{size:Math.max(p?27:21,13/this.scale)});
+   this.button('effect-preview',{x:p?W/2+20:W-previewW-70,y:p?H-previewH-20:55+previewH+16,w:previewW,h:previewH},'이펙트 미리보기',{size:Math.max(p?26:19,13/this.scale),active:true});
   }
   g.restore();
  }
@@ -782,12 +784,12 @@ class WishEngine {
   g.fillStyle='#030817c9';g.fillRect(0,0,W,H);this.panel(x,y,w,h,'#10192cf5','#d3b87e99',25);
   this.button('close',{x:x+w-(p?112:100),y:y+24,w:p?82:70,h:p?72:62},'×',{size:p?44:33});
   if(this.screen==='catalog'){
-   this.text('십이지 수호령',x+45,y+65,p?45:44,'#f4d79e','left',true);this.text('카드를 누르면 전용 배경까지 크게 볼 수 있어요',x+45,y+119,p?25:23,'#b3a6b2');
+   this.text('십이지 수호령',x+45,y+65,p?45:44,'#f4d79e','left',true);this.text('카드를 누르면 배경과 신수 이펙트를 볼 수 있어요',x+45,y+119,p?25:23,'#b3a6b2');
    const cols=p?3:5,rows=Math.ceil(10/cols),cw=(w-70)/cols,ch=(h-190)/rows;
    for(let i=0;i<10;i++){const bx=x+35+(i%cols)*cw,by=y+155+Math.floor(i/cols)*ch,cardH=Math.min(ch-50,cw/.595-40),cardW=cardH*.595;this.image(this.assets.cards[i],bx+(cw-cardW)/2,by,cardW,cardH);this.text(this.themes[i].animal+' · '+this.themes[i].name,bx+cw/2,by+cardH+29,p?24:22,'#dfc59b','center');this.buttons.push({id:'choose-'+i,label:this.themes[i].animal+' 카드와 배경 크게 보기',x:bx+8,y:by-3,w:cw-16,h:cardH+48,disabled:false})}
   }else{
    this.text('작은 소원이 전설이 되기까지',x+45,y+65,p?40:45,'#f4d79e','left',true);
-   const lines=['1. 구슬 뽑기 · 1회 10만원 / 5회 50만원','일반 구슬 80% / 빛나는 구슬 20%','일반 구슬 5개 → 빛나는 구슬 1개 자동 정제','2. 전설패 도전 · 빛나는 구슬 2개 자동 사용','전설패 도전 성공 10% / 실패 90%','실패하면 빛나는 구슬 1개 반환','성공하면 십이지 10종 중 균등하게 1종','중복 가능 · 별도 연성 비용 없음'];
+   const lines=['1. 구슬 뽑기 · 1회 10만원 / 5회 50만원','일반 구슬 80% / 빛나는 구슬 20%','일반 구슬 5개 → 빛나는 구슬 1개 자동 정제','2. 전설패 도전 · 빛나는 구슬 2개 자동 사용','전설패 도전 성공 10% / 실패 90%','실패하면 빛나는 구슬 1개 반환','성공하면 십이지 10종 중 1종 · 전용 효과 포함','중복 가능 · 별도 연성 비용 없음'];
    const start=y+165,gap=p?Math.min(110,(h-450)/8):62;
    lines.forEach((t,i)=>this.text(t,x+55,start+i*gap,p?30:31,i===4?'#f1d493':'#c8bdc6'));
    this.text('10%는 전설패 도전 1회 기준입니다.',x+55,y+h-196,p?28:28,'#f0c4df');
