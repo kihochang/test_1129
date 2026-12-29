@@ -44,7 +44,7 @@
     const el = dialog(image('mission-header.webp','yearend-header','곰돌이의 하늘 여행')+
       '<div class="yearend-timer">마감까지 <strong id="yearendDigits"></strong></div><div class="yearend-label">리락쿠마 카드 스킨 + 전용 이펙트</div><div class="yearend-box"><div class="yearend-top"><b>모든 AI 난이도 1승</b><span>12월 31일</span></div><p>쉬움부터 마스터까지 각각 한 번씩 승리하세요.</p><div class="yearend-stamps" id="yearendStamps">'+stamps()+'</div><div class="yearend-track"><i id="yearendFill" style="width:'+wins()*20+'%"></i></div><div class="yearend-top"><span>진행 중</span><span id="yearendCount">'+wins()+' / 5승</span></div></div><div class="yearend-actions"><button id="yearendPlay">벌룬컵 도전하기</button><button class="secondary" id="yearendPreview">보상 미리보기</button></div><small>12월 31일 23:59:59까지 (한국 시간)</small>');
     el.dataset.kind = 'mission';
-    el.querySelector('#yearendPlay').onclick = () => { dismissed = true; close(); if (!auth) pgGo30('lobby'); };
+    el.querySelector('#yearendPlay').onclick = () => { dismissed = true; close(); if (!auth && pgPage30 !== 'lobby') location.href='./balloon-cup.html'; };
     el.querySelector('#yearendPreview').onclick = () => showReward(false);
     tick();
   }
