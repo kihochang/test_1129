@@ -20,3 +20,10 @@ body.purin.ingame.yearend-bear .hand8 .ball.picked{outline:3px solid #dca35b!imp
 .yearend-fx{position:fixed;z-index:99999;pointer-events:none;object-fit:contain;filter:drop-shadow(0 2px 2px #8a542b40)}
 @media(max-width:400px){.yearend-stamp{min-height:47px}.yearend-stamp img,.yearend-empty{width:24px;height:24px}.yearend-box{padding:8px}}
 @media(max-height:500px) and (orientation:landscape){.yearend-popup{width:min(95%,570px)}.yearend-popup .yearend-header{max-height:145px;object-fit:contain}.yearend-actions{grid-template-columns:1fr 1fr}.yearend-stamp{min-height:42px}}
+
+/* The mission artwork already contains its close icon. Use it as the only control. */
+.yearend-popup .yearend-mission-header{position:relative;width:calc(100% + 20px);margin:0 -10px 4px}
+.yearend-popup .yearend-mission-header .yearend-header{width:100%;height:auto;max-height:none;margin:0;display:block}
+.yearend-popup .yearend-mission-header .yearend-art-close{position:absolute;left:89.43%;top:31.71%;right:auto;transform:translate(-50%,-50%);width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;background:transparent!important;box-shadow:none!important;color:transparent!important;text-shadow:none;font-size:0;touch-action:manipulation}
+.yearend-popup .yearend-mission-header .yearend-art-close:focus-visible{outline:2px solid #fff;outline-offset:1px}
+@media(max-height:500px) and (orientation:landscape){.yearend-popup .yearend-mission-header{width:min(100%,274px);margin:0 auto 4px}}

@@ -30,7 +30,16 @@
     close();
     const el = document.createElement('div'); el.id = 'yearendOverlay'; el.className = 'yearend-shade';
     el.innerHTML = '<section role="dialog" aria-modal="true" aria-label="리락쿠마 한정 이벤트" class="yearend-popup '+(reward?'yearend-reward':'')+'"><button type="button" class="yearend-close" aria-label="닫기">×</button>'+markup+'</section>';
-    el.querySelector('.yearend-close').onclick = () => { dismissed = true; close(); };
+    const closeButton = el.querySelector('.yearend-close');
+    closeButton.onclick = () => { dismissed = true; close(); };
+    if (!reward) {
+      const header = el.querySelector('.yearend-header');
+      const frame = document.createElement('div');
+      frame.className = 'yearend-mission-header';
+      header.replaceWith(frame);
+      frame.append(header, closeButton);
+      closeButton.classList.add('yearend-art-close');
+    }
     document.body.append(el); return el;
   }
   function stamps() {
