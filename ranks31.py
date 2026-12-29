@@ -1,5 +1,6 @@
 import os, sqlite3, re, hashlib
 from contextlib import contextmanager
+import balloon_yearend
 THRESHOLDS=(0,5,10,15,20,25,30,35)
 MISSIONS=(None,"easy","normal","hard","expert","master","master","master")
 NEED=(0,1,1,1,1,1,2,3)
@@ -22,6 +23,7 @@ def db():
     finally:conn.close()
 def execute(c,sql,args=()):return c.execute(sql.replace('?', '%s') if URL else sql,args)
 with db() as c:
+    balloon_yearend.init(c, execute)
     execute(c,'CREATE TABLE IF NOT EXISTS profiles (id TEXT PRIMARY KEY, ai INTEGER NOT NULL DEFAULT 0, versus INTEGER NOT NULL DEFAULT 0, effect INTEGER NOT NULL DEFAULT 0)')
     execute(c,'CREATE TABLE IF NOT EXISTS wins (id TEXT PRIMARY KEY)')
     for col,default in [('points','-1'),('tier','0'),('mission','0'),('losses','0'),('passed','-1'),('progress','0'),('preferred','-1')]:
@@ -56,6 +58,7 @@ def award(g):
     with db() as c:
         result=execute(c,'INSERT INTO wins(id) VALUES (?) ON CONFLICT DO NOTHING',(g['round_id'],))
         if not result.rowcount:return
+        balloon_yearend.record(c, execute, g)
         g['rank_before']=[profile_snapshot(c,k,g.get('ai')) for k in g['accounts']]
         for i,key in enumerate(g['accounts']):
             if key is None:continue
@@ -94,3 +97,15 @@ def test_rank(token,pin,delta):
             points=max(0,points+delta);tier=max(j for j in range(passed+1) if THRESHOLDS[j]<=points)
         execute(c,'UPDATE profiles SET points=?,tier=?,passed=?,mission=?,progress=?,preferred=?,effect=? WHERE id=?',(points,tier,passed,progress,progress,preferred,min(tier,preferred),key))
     return profile(key)
+
+
+def yearend_action(token, action, theme=None):
+    key = account(token)
+    with db() as c:
+        if action == 'yearend_status':
+            return balloon_yearend.status(c, execute, key)
+        if action == 'yearend_claim':
+            return balloon_yearend.claim(c, execute, key)
+        if action == 'yearend_theme':
+            return balloon_yearend.select(c, execute, key, theme)
+        raise ValueError('event action')

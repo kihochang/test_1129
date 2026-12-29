@@ -340,6 +340,8 @@ class H(SimpleHTTPRequestHandler):
     if a.startswith("dv_"):out=dvserver.api(d)
     elif a=='test_rank':
      key=ranks31.account(d.get('account'));assert not any(key in r['accounts'] and r['phase'] in ('play','claim') for r in rooms.values());out=ranks31.test_rank(d.get('account'),d.get('pin'),d.get('delta'))
+    elif a in ('yearend_status','yearend_claim','yearend_theme'):
+     out=ranks31.yearend_action(d.get('account'),a,d.get('theme'))
     elif a in ('profile','effect'):
      account=ranks31.account(d.get('account'));out=ranks31.profile(account) if a=='profile' else ranks31.select(account,d.get('effect'))
     elif a in ('create','solo'):
