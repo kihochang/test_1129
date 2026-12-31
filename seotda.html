@@ -101,6 +101,38 @@ body{min-height:100svh;background:#161a15}
  .controls button,.controls button.wide{height:43px;min-height:36px}.mycards .card{width:clamp(44px,15.4vh,68px)}.seat .card{width:clamp(29px,8.6vh,40px)}
  .seat .avatar{width:22px;height:22px}.seat .profile{gap:3px}.seat .info strong{font-size:10px}.seat .info b{font-size:12px}.seat .act{font-size:10px}.playerTools .iconbtn{height:34px}
 }
+
+/* v9: matching Matgo's separate mode menu and warm cream dialogs */
+.sdHome{display:flex;flex-direction:column;gap:9px;background:#fff0d6;color:#69482f;border:2px solid #d4a96a;box-shadow:0 5px 0 #987044,0 12px 25px #0005}
+.sdHome h2{color:#68482f}.sdHome p{margin:3px;font-size:12px}.sdMode{display:flex;align-items:center;gap:12px;text-align:left;background:linear-gradient(#e7edc5,#c3d394);color:#4b5a32;border:1px solid #a5b77b;box-shadow:0 3px #85955b;padding:12px}.sdMode.ai{background:linear-gradient(#ffe7b2,#efc77c);color:#77502c;border-color:#d5a45f;box-shadow:0 3px #b58a51}.sdMode span{font-size:26px;width:35px;text-align:center}.sdMode div{flex:1}.sdMode b,.sdMode small{display:block}.sdMode b{font-size:19px}.sdMode small{font-size:11px;margin-top:3px}.sdMode i{font-size:23px;font-style:normal}.sdHome .lobbyLinks button,.sdHome>button:not(.sdMode):not(.gold){background:#f8dfb3;color:#72502e;border-color:#d6b47d;box-shadow:0 2px #c6a16a}.sdHome .returnHwatu,.sdHome .lobbySub{color:#84694a}.sdHome #joinCode{font:900 27px system-ui;letter-spacing:.2em;text-align:center;width:100%;padding:10px;border:2px solid #d2aa72;border-radius:12px;background:#fff9ec;color:#69482f}.sdBack{grid-column:1/-1;padding:4px!important;justify-self:start}.sdHome .lobbyLinks{display:grid;grid-template-columns:repeat(4,1fr)}.sdHome .lobbyLinks button{font-size:10px;padding:7px 2px}.sdHome #chargeMoney{color:#4b5a32}
+.sdWaitCode{font-size:28px;font-weight:900;letter-spacing:.16em;text-align:center;color:#ffe3a5;margin:4px}.sdWaitMeta{text-align:center;font-size:12px;color:#e5d4b1}.sdWaitSlots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:12px 0}.sdWaitSlot{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid #c6a570;border-radius:12px;background:#f5e2bb;color:#67492e;padding:7px 2px;text-align:center;font-size:10px}.sdWaitSlot img{width:36px;height:36px;border-radius:50%;object-fit:cover}.sdWaitSlot b{font-size:11px}.sdWaitSlot small{font-size:9px}.sdWaitSlot.empty{opacity:.55}.sdWaitSlot.ready{background:#d9e6b9}.sdWaitActions{display:flex;gap:7px}.sdWaitActions button{flex:1}
+@media(orientation:landscape){
+#app{gap:5px;background:linear-gradient(#251c17b0,#241b16b0),url('art/seotda/v7/634b87c1a837.webp') center/cover}
+#app .table{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr 1fr;gap:3px 5px;border-radius:24px;padding:8px 10px;background:radial-gradient(ellipse at 50% 40%,#477a60,#23503f 65%,#193b30);box-shadow:0 0 0 2px #e4c38c,inset 0 0 0 3px #6f5739,0 5px 12px #0005}
+#app .table:after{opacity:.035}#app .table:before{inset:5px;border-radius:18px}
+#app #seat1{grid-area:1/2/2/3;align-self:center}#app #seat2{grid-area:1/4/2/5;align-self:center}
+#app #leftSeat{grid-area:1/1/3/2}#app #rightSeat{grid-area:1/5/3/6}
+#app .centerplay{grid-area:1/3/3/4;display:grid;grid-template-rows:minmax(48px,.8fr) 20px minmax(0,1.4fr);gap:2px;min-height:0}
+#app .table[data-count="2"] #seat1{grid-area:1/2/3/3}#app .table[data-count="3"] #seat1{grid-area:1/2/3/3}#app .table[data-count="3"] #seat2{grid-area:1/4/3/5}
+#app .seatbox{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;box-shadow:none;padding:2px;min-height:0}
+#app .seat .profile{width:100%;max-width:145px;display:flex;flex-direction:row;justify-content:center;border-radius:9px;background:#15392de0;padding:3px;gap:4px}
+#app .seat .avatar{width:clamp(19px,6vh,38px);height:clamp(19px,6vh,38px)}
+#app .seat .info{min-width:0;text-align:left}#app .seat .info strong{font-size:clamp(9px,1.3vw,13px)}#app .seat .info b{font:800 clamp(10px,1.5vw,15px)/1.2 system-ui;white-space:nowrap}
+#app .seat .hands{min-height:0;gap:3px;justify-content:center}#app .seat .card{width:clamp(26px,10.3vh,64px);max-width:43%}
+#app .seat .act{margin:0;align-self:center;padding:2px 6px;min-height:0;font-size:10px}#app .seat .chipmark{align-self:center;font-size:10px;white-space:nowrap}
+#app .myarea{justify-content:center;min-height:0;gap:3px}#app .mycards{min-height:0;margin:0;gap:7px;padding:0;max-width:100%}
+#app .mycards .card{width:clamp(48px,19vh,112px);max-width:46%}#app .rankbox{min-height:15px;margin:0;max-width:100%}#app .rankbox strong{font-size:clamp(14px,2.2vw,22px)}
+#app .pot{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:1px;padding:3px 0;align-self:stretch;border:0;background:#14382b70;box-shadow:none;border-radius:12px;min-height:0}
+#app .pot strong{font:900 clamp(18px,2.8vw,30px)/1.1 system-ui}#app .pot .pile{height:100%;min-height:22px;margin:0 auto;max-width:95%}#app .pot .sub{display:none}
+#app .hint{height:20px;margin:0}#app .hint span{font-size:10px;padding:2px 7px}
+#app .bottomDock{display:grid;grid-template-columns:minmax(105px,1.1fr) minmax(0,4.3fr) auto;align-items:center;gap:6px}
+#app .playerbar{width:100%;min-height:43px;max-height:65px;padding:4px;box-shadow:none;background:#49382a;border-radius:10px}
+#app .playerbar .avatar{width:26px;height:26px}#app .playerbar .wallet strong{font-size:clamp(11px,1.7vw,17px)}
+#app .controls{display:flex;align-items:center;min-height:0;gap:4px;width:100%}#app .controls button{flex:1;min-width:0;min-height:40px;height:clamp(40px,11vh,54px);padding:2px;box-shadow:0 2px #17231c;border-radius:8px;font-size:clamp(11px,1.6vw,16px)}#app .controls button small{font-size:clamp(8px,1.2vw,11px);white-space:nowrap}#app .controls .disabledtitle{width:100%;min-height:40px}
+#app .playerTools{gap:4px;justify-content:flex-end}#app .playerTools .iconbtn{width:33px;height:40px}
+#app .shoe{display:none}#app .personalRankFx{height:42px;bottom:calc(100% - 4px)}
+}
+@media(orientation:landscape) and (max-height:440px){.sdHome{gap:7px;padding:10px}.sdMode{padding:8px}.sdMode b{font-size:16px}.sdMode small{font-size:10px}#app .seat .card{width:clamp(26px,10vh,40px)}#app .mycards .card{width:clamp(48px,18vh,75px)}#app .top{min-height:30px}#app .table{padding:5px 7px}#app .playerbar .wallet small{font-size:8px}}
 </style>
 </head>
 <body>
@@ -109,16 +141,19 @@ body{min-height:100svh;background:#161a15}
 </div>
 <main id="lobby" class="lobby">
  <section class="lobbyHero"><div class="heroArt"><img src="art/seotda/v7/9604300fd710.webp" alt=""></div><div class="heroIdentity"><h1>별밤 섯다</h1><p>민정이의 놀이터</p></div><div class="lobbyWallet"><span>보유 게임머니</span><strong id="lobbyMoney">100,000원</strong></div></section>
- <section class="lobbyPanel">
-  <h2>AI · 온라인 혼합 대전</h2>
+ <section class="lobbyPanel" id="sdSetup" hidden>
+  <h2 id="setupTitle">AI 대전 설정</h2><button id="setupBack" class="sdBack">‹ 뒤로</button>
   <label class="fieldLabel">참가 인원 <small>본인 포함</small></label><div class="choiceRow" id="countChoices"></div>
   <label class="fieldLabel">AI 난이도</label><div class="difficultyGrid" id="difficultyChoices"></div>
   <label class="fieldLabel">경기장</label><div class="roomGrid" id="roomChoices"></div>
-  <div class="networkRow"><label for="humanCount">실제 사용자</label><select id="humanCount"><option value="1">1명 (AI 대전)</option><option value="2">2명</option><option value="3">3명</option><option value="4">4명</option><option value="5">5명</option></select><input id="joinCode" inputmode="numeric" maxlength="6" placeholder="방 번호" aria-label="방 번호"><button id="joinGame">입장</button></div><button class="gold startGame" id="startGame">게임 시작</button>
-  <div class="lobbyLinks"><button id="previewRanks">족보 연출 미리보기</button><button id="previewSounds">효과음 미리듣기</button><button id="previewMoney">폼푸 화폐 보기</button><button id="previewResult">결과 화면 미리보기</button></div>
-  <p class="lobbySub">맞고와 게임머니 공유 · 실제 사용자와 AI 혼합 대전</p><a class="returnHwatu" href="./hwatu.html">화투 타이틀로 돌아가기</a>
-  <button id="chargeMoney" hidden>무료 충전 30,000원</button>
+  <div class="networkRow" id="humanRow"><label for="humanCount">실제 사용자</label><select id="humanCount"><option value="1">1명 (AI 대전)</option><option value="2">2명</option><option value="3">3명</option><option value="4">4명</option><option value="5">5명</option></select></div><button class="gold startGame" id="startGame">게임 시작</button>
+  
  </section>
+ <section class="lobbyPanel sdHome" id="sdHome"><h2>오늘도 즐거운 한 판!</h2><button class="sdMode" id="modeOnline"><span>♧</span><div><b>온라인 대전</b><small>친구와 초대 코드로 함께 플레이</small></div><i>›</i></button><button class="sdMode ai" id="modeAI"><span>☾</span><div><b>AI 대전</b><small>혼자서 2~5인 대결</small></div><i>›</i></button><div class="lobbyLinks"><button id="previewRanks">족보 연출 미리보기</button><button id="previewSounds">효과음 미리듣기</button><button id="previewMoney">폼푸 화폐 보기</button><button id="previewResult">결과 화면 미리보기</button></div>
+  <p class="lobbySub">맞고와 게임머니 공유 · 실제 사용자와 AI 혼합 대전</p><a class="returnHwatu" href="./hwatu.html">화투 타이틀로 돌아가기</a>
+  <button id="chargeMoney" hidden>무료 충전 30,000원</button></section>
+ <section class="lobbyPanel sdHome" id="sdOnline" hidden><h2>온라인 대전</h2><button class="sdMode" id="modeCreate"><span>＋</span><div><b>방 만들기</b><small>인원 및 판돈 설정 후 초대 코드 발급</small></div><i>›</i></button><button class="sdMode ai" id="modeJoin"><span>♧</span><div><b>초대 코드 입장</b><small>친구가 만든 방에 참가</small></div><i>›</i></button><button id="onlineBack">‹ 뒤로</button></section>
+ <section class="lobbyPanel sdHome" id="sdJoin" hidden><h2>초대 코드 입장</h2><p>친구에게 받은 6자리 방 번호를 입력하세요.</p><input id="joinCode" inputmode="numeric" maxlength="6" placeholder="000000" aria-label="방 번호"><button class="gold" id="joinGame">입장하기</button><button id="joinBack">‹ 뒤로</button></section>
 </main>
 <main id="app" hidden>
  <header class="top">
@@ -593,7 +628,7 @@ function openSoundPreview(){
  $('modalContent').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{unlock();cue(({min:'coinOne',call:'coinMany',double:'mixedMoney',quarter:'paperOne',half:'paperBundle',max:'heavyMoney',allin:'heavyMoney',ante:'coinMany',land:'coinOne',collect:'collectMoney'})[b.dataset.s]||b.dataset.s)});
 }
 function modal(title,html){$('modalTitle').textContent=title;$('modalContent').innerHTML=html;$('modal').hidden=false;$('modalClose').focus()}
-function closeModal(){$('modal').hidden=true}
+function closeModal(){if(typeof sdView!=='undefined'&&sdView?.phase==='wait')return;$('modal').hidden=true}
 $('modalClose').onclick=closeModal;$('modal').onclick=e=>{if(e.target===$('modal'))closeModal()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()})
 function openEmotes(){
  modal('이모티콘 보내기','<div class="emotegrid">'+EMOTE_NAMES.map((n,i)=>'<button data-e="'+i+'"><img src="'+A.emotes[i]+'" alt="">'+n+'</button>').join('')+'</div>');
@@ -704,7 +739,7 @@ async function sdRequest(action,extra={}){
 function sdError(e){modal('연결 안내','<p class="desc" id="sdErrorText"></p>');$('sdErrorText').textContent=e.message}
 const sdOldLobby=renderLobby,sdOldRender=render,sdOldOptions=options,sdOldAction=action,sdOldStart=startHand,sdOldPeel=confirmPeel,sdOldReturn=returnLobby,sdOldEmote=sendEmote,sdOldControls=renderControls,sdOldUpdate=updateTurnUI;
 renderLobby=function(){
- sdOldLobby();const n=$('humanCount');Array.from(n.options).forEach(o=>o.disabled=+o.value>config.count);if(+n.value>config.count)n.value=String(config.count);
+ sdOldLobby();const n=$('humanCount');Array.from(n.options).forEach(o=>o.disabled=+o.value>config.count);if(+n.value>config.count)n.value=String(config.count);if(!$('humanRow').hidden){n.options[0].disabled=true;if(+n.value<2)n.value='2'}
  $('startGame').disabled=!sdProfile||lobbyBalance<config.ante;$('startGame').textContent=!sdProfile?'잔액 확인 중':+n.value>1?'온라인 방 만들기':'AI 대전 시작';
  $('chargeMoney').hidden=!sdProfile||lobbyBalance>=10000||charges>=3;$('chargeMoney').textContent='무료 충전 30,000원 ('+(3-charges)+'/3)';
 };
@@ -715,6 +750,10 @@ async function sdConnect(a,extra){
  try{sd=await sdRequest(a,extra);sdLast=-1;sdView=null;sdPeelKey='';sdEmote='';sdReady=false;job++;stopTurnClock();$('pile').replaceChildren();pileEntries=[];displayPot=0;roundReport=null;await sdApply(await sdRequest('state'));sdTimer=setInterval(sdPoll,450)}
  catch(e){sdError(e);if(sd&&!sdTimer)sdTimer=setInterval(sdPoll,650)}finally{sdBusy=false}
 }
+let sdMode='home';
+function sdScreen(mode){sdMode=mode;for(const [id,m] of [['sdHome','home'],['sdOnline','online'],['sdJoin','join'],['sdSetup','setup']])$(id).hidden=mode!==m;}
+function sdSetup(online){sdScreen('setup');$('setupTitle').textContent=online?'온라인 방 설정':'AI 대전 설정';$('humanRow').hidden=!online;$('humanCount').options[0].disabled=online;$('humanCount').value=online?'2':'1';renderLobby();}
+$('modeOnline').onclick=()=>sdScreen('online');$('modeAI').onclick=()=>sdSetup(false);$('modeCreate').onclick=()=>sdSetup(true);$('modeJoin').onclick=()=>sdScreen('join');$('onlineBack').onclick=()=>sdScreen('home');$('joinBack').onclick=()=>sdScreen('online');$('setupBack').onclick=()=>sdScreen($('humanRow').hidden?'home':'online');
 $('startGame').onclick=()=>sdConnect('create',{count:config.count,human:+$('humanCount').value,difficulty:config.difficulty,room:roomIndex});
 $('joinGame').onclick=()=>{const code=$('joinCode').value.trim();if(!/^\d{6}$/.test(code)){sdError(Error('6자리 방 번호를 입력하세요'));return}sdConnect('join',{code})};
 $('chargeMoney').onclick=async()=>{if(sdBusy)return;sdBusy=true;try{let p=await sdRequest('recharge');lobbyBalance=p.money;charges=p.charges;renderLobby();cue('collect')}catch(e){sdError(e)}finally{sdBusy=false}};
@@ -725,7 +764,7 @@ async function sdCommand(a,extra={}){
  if(!sd||sdBusy)return;sdBusy=true;try{const v=await sdRequest(a,extra);if(a==='leave'){sdDisconnect();return}await sdApply(v)}catch(e){sdError(e)}finally{sdBusy=false}
 }
 function sdDisconnect(){
- clearInterval(sdTimer);sdTimer=null;sd=null;sdView=null;sdLast=-1;sdProfile=false;sdOldReturn();sdLoadProfile();
+ clearInterval(sdTimer);sdTimer=null;sd=null;sdView=null;sdLast=-1;sdProfile=false;sdOldReturn();sdScreen('home');sdLoadProfile();
 }
 function sdStaticPile(value){
  $('pile').replaceChildren();pileEntries=[];pileSerial=0;displayPot=value;
@@ -739,11 +778,14 @@ async function sdApply(v){
  sdView=v;sdLast=v.seq;sdReady=v.ready.includes(v.me);
  if(v.phase==='closed'){sdDisconnect();return}
  if(v.phase==='wait'){
-  $('startGame').disabled=true;modal('온라인 방 대기','<p class="desc">방 번호 <strong id="sdRoomCode"></strong> · <span id="sdWaitCount"></span></p><div class="settingbuttons"><button id="sdCopy">방 번호 복사</button><button id="sdLeave">방 나가기</button></div>');
-  $('sdRoomCode').textContent=sd.code;$('sdWaitCount').textContent=v.players.length+'/'+v.human+'명 입장';
-  $('sdCopy').onclick=()=>navigator.clipboard?.writeText(sd.code).catch(()=>{});$('sdLeave').onclick=()=>sdCommand('leave');return
+  $('startGame').disabled=true;
+  const slots=Array.from({length:v.count},(_,i)=>{const p=v.players[i],ai=i>=v.human,ready=ai||i===0&&p||v.ready.includes(i);return '<div class="sdWaitSlot '+(ready?'ready':p?'':'empty')+'"><img src="'+A.avatars[i]+'" alt=""><b>'+(ai?'AI '+(i-v.human+1):p?(i===v.me?'나':p.name):'빈 자리')+'</b><small>'+(ai?'자동 참가':!p?'입장 대기':i===0?'방장':ready?'준비 완료':'준비 대기')+'</small></div>'}).join('');
+  modal('친구 대전 대기실','<div class="sdWaitCode" id="sdRoomCode"></div><div class="sdWaitMeta">'+v.players.length+'/'+v.human+'명 입장 · AI '+(v.count-v.human)+'명 · 기본 '+fmt(v.ante)+'</div><div class="sdWaitSlots">'+slots+'</div><div class="sdWaitActions"><button id="sdCopy">코드 복사</button><button id="sdLeave">나가기</button><button class="gold" id="sdStart">'+(v.me===0?'게임 시작':v.ready.includes(v.me)?'준비 취소':'준비 완료')+'</button></div>');
+  $('sdRoomCode').textContent=sd.code;$('sdStart').disabled=v.me===0&&(v.players.length!==v.human||v.ready.length!==v.human-1);
+  $('sdCopy').onclick=async()=>{try{await navigator.clipboard.writeText(sd.code);$('sdCopy').textContent='복사 완료'}catch(e){$('sdCopy').textContent='코드 '+sd.code}};
+  $('sdLeave').onclick=()=>sdCommand('leave');$('sdStart').onclick=()=>sdCommand(v.me===0?'launch':'ready');return
  }
- if(oldPhase==='wait'||!prev){closeModal();$('lobby').hidden=true;$('app').hidden=false}
+ if(oldPhase==='wait'||!prev){$('modal').hidden=true;$('lobby').hidden=true;$('app').hidden=false}
  config.count=v.count;config.difficulty=v.difficulty;config.ante=v.ante;config.limit=v.limit;
  players=v.players.map(p=>({...p,i:sdLocal(p.i)})).sort((a,b)=>a.i-b.i);
  handNo=v.handNo;round=v.round;lead=sdLocal(v.lead);actor=sdLocal(v.actor);active=v.active.map(sdLocal);pot=v.pot;highBet=v.highBet;raises=v.raises;

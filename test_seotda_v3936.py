@@ -11,6 +11,10 @@ class SeotdaTest(unittest.TestCase):
             r=sd.api(dict(action='create',account=a,count=5,human=2,difficulty=1,room=1))
             v=sd.api(dict(action='state',**r));self.assertEqual(v['phase'],'wait')
             q=sd.api(dict(action='join',account=b,code=r['code']))
+            self.assertEqual(sd.api(dict(action='state',**r))['phase'],'wait')
+            with self.assertRaises(AssertionError):sd.api(dict(action='launch',**r))
+            sd.api(dict(action='ready',**q))
+            sd.api(dict(action='launch',**r))
             g=sd.ROOMS[r['code']]
             self.assertEqual(len(g['players']),5)
             self.assertTrue(mg.active(g['accounts'][0]))

@@ -129,6 +129,12 @@ def view(g,i):
     for j,x in enumerate(p):
         if j!=i:x['hand']=report['rows'][j]['hand'] if report else [2]*len(x['hand'])
     return dict(me=i,seq=g['seq'],phase=g['phase'],players=p,report=report,actor=g['actor'],round=g['round'],handNo=g['handNo'],lead=g['lead'],pot=g['pot'],highBet=g['highBet'],raises=g['raises'],active=g['active'],ante=g['ante'],limit=g['limit'],difficulty=g['difficulty'],count=g['count'],ready=g['ready'],human=g['human'],due=g.get('due',0),serverTime=time.time(),options=options(g,i) if g['phase']=='betting' and g['actor']==i else [],emote=g.get('emote'))
+def launch(g):
+    assert g['phase']=='wait' and len(g['accounts'])==g['human'],'참가 인원이 부족합니다'
+    assert all(mg.wallet(key)['money']>=g['ante'] for key in g['accounts']),'참가자의 게임머니 부족'
+    for j in range(g['human'],g['count']):
+        g['accounts'].append(None);g['tokens'].append(None);g['players'].append(dict(i=j,name=NAMES[j-g['human']],money=max(100000,g['limit']*2),hand=[],committed=0,street=0,fold=False,action='대기'))
+    start(g)
 def api(d):
     with LOCK:
         a=d.get('action');now=time.time()
@@ -155,16 +161,21 @@ def api(d):
             else:
                 code=str(d.get('code'));g=ROOMS[code];assert g['phase']=='wait' and len(g['accounts'])<g['human'] and w['money']>=g['ante'],'입장할 수 없는 방'
             i=len(g['accounts']);g['accounts'].append(key);g['tokens'].append(token);g['players'].append(dict(i=i,name='플레이어 '+str(i+1),money=w['money'],hand=[],committed=0,street=0,fold=False,action='대기'))
-            if len(g['accounts'])==g['human']:
-                for j in range(g['human'],g['count']):
-                    g['accounts'].append(None);g['tokens'].append(None);g['players'].append(dict(i=j,name=NAMES[j-g['human']],money=max(100000,g['limit']*2),hand=[],committed=0,street=0,fold=False,action='대기'))
-                start(g)
+            if g['human']==1: launch(g)
             g['seen']=now;bump(g);ROOMS[code]=g;return dict(code=code,token=token)
         g=ROOMS.get(str(d.get('code')));token=d.get('token')
         assert g and isinstance(token,str) and token in g['tokens'],'방 연결 만료'
         i=g['tokens'].index(token)
         g=copy.deepcopy(g)
         if a=='state':tick(g)
+        elif a=='ready':
+            assert g['phase']=='wait' and i!=0,'참가자만 준비할 수 있습니다'
+            if i in g['ready']:g['ready'].remove(i)
+            else:g['ready'].append(i)
+            bump(g)
+        elif a=='launch':
+            assert i==0 and g['phase']=='wait' and len(g['ready'])==g['human']-1,'모든 참가자가 준비해야 합니다'
+            launch(g);bump(g)
         elif a=='bet':
             assert d.get('seq')==g['seq'],'진행 상태가 변경됐습니다'
             move(g,i,d.get('name'));bump(g)
@@ -175,6 +186,11 @@ def api(d):
             bump(g)
         elif a=='leave':
             assert g['phase'] in ('wait','ended','closed'),'정산 후 나갈 수 있습니다'
+            if g['phase']=='wait' and i!=0:
+                g['accounts'].pop(i);g['tokens'].pop(i);g['players'].pop(i)
+                for j,p in enumerate(g['players']):p['i']=j;p['name']='플레이어 '+str(j+1)
+                g['ready']=[];bump(g);ROOMS[str(d.get('code'))]=g
+                return {'phase':'closed'}
             g['phase']='closed';bump(g)
         elif a=='emote':
             n=d.get('index');assert type(n)==int and 0<=n<11
