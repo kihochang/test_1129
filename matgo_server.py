@@ -453,7 +453,10 @@ def snapshot(g,p):
     if g['accounts'][p] is not None:out['profile']=wallet(g['accounts'][p])
     return out
 
-def active(key):return any(key in g['accounts'] and g['phase']!='closed' and not g.get('left') for g in ROOMS.values())
+def active(key):
+    import sys
+    sd=sys.modules.get('seotda_server')
+    return bool(sd and sd.active(key)) or any(key in g['accounts'] and g['phase']!='closed' and not g.get('left') for g in ROOMS.values())
 
 def _expire_rooms():
     while True:

@@ -7,6 +7,7 @@ import dvserver
 import wall_go_server as wg382
 import splendor_server
 import matgo_server
+import seotda_server
 os.chdir(os.path.dirname(__file__))
 rooms={}; lock=threading.Lock(); counts=[13,11,9,7,5]; targets=[7,6,5,4,3]
 def draw(g):
@@ -320,11 +321,11 @@ class H(SimpleHTTPRequestHandler):
   if not self.route_page382():self.send_error(404);return
   super().do_HEAD()
  def do_POST(self):
-  if self.path.split('?',1)[0]=='/matgo/api':
+  if self.path.split('?',1)[0] in ('/matgo/api','/seotda/api'):
    try:
     size=int(self.headers.get('Content-Length','0'))
     if not 0<size<=32768:raise ValueError('요청 크기 오류')
-    return self.send(matgo_server.api(json.loads(self.rfile.read(size))))
+    return self.send((seotda_server if self.path.split('?',1)[0]=='/seotda/api' else matgo_server).api(json.loads(self.rfile.read(size))))
    except (AssertionError,ValueError,KeyError,LookupError) as e:
     return self.send({'error':str(e) if str(e) and not isinstance(e,KeyError) else '방 번호 또는 진행 상태를 확인하세요.'},400)
    except Exception:
