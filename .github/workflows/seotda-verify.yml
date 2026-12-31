@@ -1,0 +1,15 @@
+name: Seotda verification
+on:
+  push:
+    branches: [seotda-v3936-review]
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile seotda_server.py matgo_server.py server.py
+      - run: python test_seotda_v3936.py
+      - run: node -e "new Function(require('fs').readFileSync('seotda.html','utf8').split('<script>')[1].split('</script>')[0])"

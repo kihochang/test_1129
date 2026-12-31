@@ -163,6 +163,7 @@ def api(d):
         g=ROOMS.get(str(d.get('code')));token=d.get('token')
         assert g and isinstance(token,str) and token in g['tokens'],'방 연결 만료'
         i=g['tokens'].index(token)
+        g=copy.deepcopy(g)
         if a=='state':tick(g)
         elif a=='bet':
             assert d.get('seq')==g['seq'],'진행 상태가 변경됐습니다'
@@ -181,6 +182,7 @@ def api(d):
             last[i]=now;g['emote']=dict(i=i,index=n,id=secrets.token_hex(6));bump(g)
         else:raise ValueError('알 수 없는 요청')
         if a!='state':g['seen']=now
+        ROOMS[str(d.get('code'))]=g
         return view(g,i)
 def worker():
     while True:
@@ -188,7 +190,9 @@ def worker():
         with LOCK:
             for code,g in list(ROOMS.items()):
                 try:
+                    g=copy.deepcopy(g)
                     tick(g)
+                    ROOMS[code]=g
                     if time.time()-g['seen']>=900:
                         if g['phase']=='replay':
                             g['replays']=3;finish(g)
