@@ -80,63 +80,57 @@ body{min-height:100svh;background:#161a15}
 @media(orientation:landscape) and (max-height:440px){.centerplay{grid-template-rows:minmax(0,.78fr) 20px minmax(0,1.22fr)}.mycards .card{width:clamp(38px,10.9vh,48px)}.myarea{gap:2px}.rankbox strong{font-size:13px;padding:2px 9px}.rankbox[data-tier="light"] strong{font-size:16px}.rankbox small{font-size:8px}.playerbar{padding:3px 4px}.playerTools .iconbtn{height:38px;width:35px}.playerTools{gap:4px}.bottomDock{gap:4px;grid-template-columns:minmax(0,1fr) minmax(0,3.5fr) minmax(0,1fr)}.pot strong{font-size:22px}.personalRankFx{height:48px;bottom:calc(100% - 12px)}}
 @media(orientation:landscape) and (max-width:650px){.playerbar .avatar{display:none}.playerbar .wallet strong{font-size:12px}.playerTools .iconbtn{width:29px;height:33px}.controls button{font-size:11px}.controls button small{font-size:8px}}
 
-/* v8 compact betting dock, larger cards and isolated money pile */
-@media(orientation:landscape){
- .bottomDock{grid-template-columns:minmax(0,1fr) minmax(0,3.3fr) minmax(0,1fr);align-items:center;gap:5px}
- .controls{align-self:center;gap:4px}.controls button,.controls button.wide{min-height:36px;height:clamp(36px,12vh,54px);padding:3px 2px;font-size:clamp(12px,1.7vw,17px)}
- .controls .disabledtitle{min-height:36px}.playerbar{padding:3px 5px;gap:4px}.playerbar .wallet strong{font-size:clamp(12px,1.7vw,19px)}
- .centerplay{grid-template-rows:minmax(0,.68fr) 20px minmax(0,1.32fr);gap:2px}
- .mycards .card{width:clamp(48px,15.6vh,108px)}.myarea{gap:2px;justify-content:center}
- .seatbox{grid-template-rows:auto minmax(0,1fr);gap:2px 4px;padding:3px 4px}
- .seat .hands{grid-area:2/1/3/2;align-items:center;gap:4px}.seat .card{width:clamp(30px,8.4vh,66px)}
- .seat .act{grid-area:2/2/3/3;align-self:start;margin-top:3px}
- .seat .chipmark{grid-area:2/2/3/3;align-self:end;justify-content:flex-end;white-space:normal;text-align:right;font-size:10px}
- .seat .chipmark:before{display:none}.seat .profile{padding:2px 4px}
- .pot{justify-content:flex-start;gap:2px;padding:3px 5px}.pot strong{font-size:clamp(19px,3vw,31px)}
- .pot .pile{min-height:30px;flex:1;max-width:250px;margin:3px auto}.pot .sub{position:absolute;right:5px;top:4px;font-size:9px;max-width:30%;white-space:normal;text-align:right}
- .rankbox{min-height:16px}.rankbox small{font-size:9px}
- .networkRow{display:flex;align-items:center;gap:5px;grid-column:1/-1}.networkRow select,.networkRow input{min-width:0;max-width:110px;padding:5px;background:#30261e;color:#ffedc5;border:1px solid #b58d55;border-radius:7px}.networkRow button{padding:5px 9px;font-size:11px}.networkRow label{font-size:11px}
-}
-@media(orientation:landscape) and (max-height:440px){
- .controls button,.controls button.wide{height:43px;min-height:36px}.mycards .card{width:clamp(44px,15.4vh,68px)}.seat .card{width:clamp(29px,8.6vh,40px)}
- .seat .avatar{width:22px;height:22px}.seat .profile{gap:3px}.seat .info strong{font-size:10px}.seat .info b{font-size:12px}.seat .act{font-size:10px}.playerTools .iconbtn{height:34px}
-}
-
-/* v9: matching Matgo's separate mode menu and warm cream dialogs */
-.sdHome{display:flex;flex-direction:column;gap:9px;background:#fff0d6;color:#69482f;border:2px solid #d4a96a;box-shadow:0 5px 0 #987044,0 12px 25px #0005}
-.sdHome h2{color:#68482f}.sdHome p{margin:3px;font-size:12px}.sdMode{display:flex;align-items:center;gap:12px;text-align:left;background:linear-gradient(#e7edc5,#c3d394);color:#4b5a32;border:1px solid #a5b77b;box-shadow:0 3px #85955b;padding:12px}.sdMode.ai{background:linear-gradient(#ffe7b2,#efc77c);color:#77502c;border-color:#d5a45f;box-shadow:0 3px #b58a51}.sdMode span{font-size:26px;width:35px;text-align:center}.sdMode div{flex:1}.sdMode b,.sdMode small{display:block}.sdMode b{font-size:19px}.sdMode small{font-size:11px;margin-top:3px}.sdMode i{font-size:23px;font-style:normal}.sdHome .lobbyLinks button,.sdHome>button:not(.sdMode):not(.gold){background:#f8dfb3;color:#72502e;border-color:#d6b47d;box-shadow:0 2px #c6a16a}.sdHome .returnHwatu,.sdHome .lobbySub{color:#84694a}.sdHome #joinCode{font:900 27px system-ui;letter-spacing:.2em;text-align:center;width:100%;padding:10px;border:2px solid #d2aa72;border-radius:12px;background:#fff9ec;color:#69482f}.sdBack{grid-column:1/-1;padding:4px!important;justify-self:start}.sdHome .lobbyLinks{display:grid;grid-template-columns:repeat(4,1fr)}.sdHome .lobbyLinks button{font-size:10px;padding:7px 2px}.sdHome #chargeMoney{color:#4b5a32}
-.sdWaitCode{font-size:28px;font-weight:900;letter-spacing:.16em;text-align:center;color:#ffe3a5;margin:4px}.sdWaitMeta{text-align:center;font-size:12px;color:#e5d4b1}.sdWaitSlots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:12px 0}.sdWaitSlot{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid #c6a570;border-radius:12px;background:#f5e2bb;color:#67492e;padding:7px 2px;text-align:center;font-size:10px}.sdWaitSlot img{width:36px;height:36px;border-radius:50%;object-fit:cover}.sdWaitSlot b{font-size:11px}.sdWaitSlot small{font-size:9px}.sdWaitSlot.empty{opacity:.55}.sdWaitSlot.ready{background:#d9e6b9}.sdWaitActions{display:flex;gap:7px}.sdWaitActions button{flex:1}
-@media(orientation:landscape){
-#app{gap:5px;background:linear-gradient(#251c17b0,#241b16b0),url('art/seotda/v7/634b87c1a837.webp') center/cover}
-#app .table{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr 1fr;gap:3px 5px;border-radius:24px;padding:8px 10px;background:radial-gradient(ellipse at 50% 40%,#477a60,#23503f 65%,#193b30);box-shadow:0 0 0 2px #e4c38c,inset 0 0 0 3px #6f5739,0 5px 12px #0005}
-#app .table:after{opacity:.035}#app .table:before{inset:5px;border-radius:18px}
-#app #seat1{grid-area:1/2/2/3;align-self:center}#app #seat2{grid-area:1/4/2/5;align-self:center}
-#app #leftSeat{grid-area:1/1/3/2}#app #rightSeat{grid-area:1/5/3/6}
-#app .centerplay{grid-area:1/3/3/4;display:grid;grid-template-rows:minmax(48px,.8fr) 20px minmax(0,1.4fr);gap:2px;min-height:0}
-#app .table[data-count="2"] #seat1{grid-area:1/2/3/3}#app .table[data-count="3"] #seat1{grid-area:1/2/3/3}#app .table[data-count="3"] #seat2{grid-area:1/4/3/5}
-#app .seatbox{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;box-shadow:none;padding:2px;min-height:0}
-#app .seat .profile{width:100%;max-width:145px;display:flex;flex-direction:row;justify-content:center;border-radius:9px;background:#15392de0;padding:3px;gap:4px}
-#app .seat .avatar{width:clamp(19px,6vh,38px);height:clamp(19px,6vh,38px)}
-#app .seat .info{min-width:0;text-align:left}#app .seat .info strong{font-size:clamp(9px,1.3vw,13px)}#app .seat .info b{font:800 clamp(10px,1.5vw,15px)/1.2 system-ui;white-space:nowrap}
-#app .seat .hands{min-height:0;gap:3px;justify-content:center}#app .seat .card{width:clamp(26px,10.3vh,64px);max-width:43%}
-#app .seat .act{margin:0;align-self:center;padding:2px 6px;min-height:0;font-size:10px}#app .seat .chipmark{align-self:center;font-size:10px;white-space:nowrap}
-#app .myarea{justify-content:center;min-height:0;gap:3px}#app .mycards{min-height:0;margin:0;gap:7px;padding:0;max-width:100%}
-#app .mycards .card{width:clamp(48px,19vh,112px);max-width:46%}#app .rankbox{min-height:15px;margin:0;max-width:100%}#app .rankbox strong{font-size:clamp(14px,2.2vw,22px)}
-#app .pot{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:1px;padding:3px 0;align-self:stretch;border:0;background:#14382b70;box-shadow:none;border-radius:12px;min-height:0}
-#app .pot strong{font:900 clamp(18px,2.8vw,30px)/1.1 system-ui}#app .pot .pile{height:100%;min-height:22px;margin:0 auto;max-width:95%}#app .pot .sub{display:none}
-#app .hint{height:20px;margin:0}#app .hint span{font-size:10px;padding:2px 7px}
-#app .bottomDock{display:grid;grid-template-columns:minmax(105px,1.1fr) minmax(0,4.3fr) auto;align-items:center;gap:6px}
-#app .playerbar{width:100%;min-height:43px;max-height:65px;padding:4px;box-shadow:none;background:#49382a;border-radius:10px}
-#app .playerbar .avatar{width:26px;height:26px}#app .playerbar .wallet strong{font-size:clamp(11px,1.7vw,17px)}
-#app .controls{display:flex;align-items:center;min-height:0;gap:4px;width:100%}#app .controls button{flex:1;min-width:0;min-height:40px;height:clamp(40px,11vh,54px);padding:2px;box-shadow:0 2px #17231c;border-radius:8px;font-size:clamp(11px,1.6vw,16px)}#app .controls button small{font-size:clamp(8px,1.2vw,11px);white-space:nowrap}#app .controls .disabledtitle{width:100%;min-height:40px}
-#app .playerTools{gap:4px;justify-content:flex-end}#app .playerTools .iconbtn{width:33px;height:40px}
-#app .shoe{display:none}#app .personalRankFx{height:42px;bottom:calc(100% - 4px)}
-}
-@media(orientation:landscape) and (max-height:440px){.sdHome{gap:7px;padding:10px}.sdMode{padding:8px}.sdMode b{font-size:16px}.sdMode small{font-size:10px}#app .seat .card{width:clamp(26px,10vh,40px)}#app .mycards .card{width:clamp(48px,18vh,75px)}#app .top{min-height:30px}#app .table{padding:5px 7px}#app .playerbar .wallet small{font-size:8px}}
 /* final pass: shared cream popup palette, larger card slots */
 #sdSetup{background:#fff0d6;color:#69482f;border-color:#d4a96a}#sdSetup h2,#sdSetup .fieldLabel,#sdSetup .fieldLabel small{color:#69482f}#sdSetup .choiceRow button,#sdSetup .difficultyGrid button,#sdSetup .roomGrid button{background:#f4dfb9;color:#735233;border-color:#d4b17c;box-shadow:0 2px #c6a16a}#sdSetup button.on{background:#d7e4a9;color:#485a31;border-color:#8caa55}#sdSetup select{background:#fff8e9;color:#69482f}#sdSetup .sdBack{background:#f4dfb9;color:#69482f}
 .modal:has(.sdWaitSlots),.modal:has(.resultHero){background:#fff0d6;color:#69482f;border:2px solid #d4a96a}.modal:has(.sdWaitSlots) .modhead h2,.modal:has(.resultHero) .modhead h2{color:#69482f}.modal:has(.sdWaitSlots) .close,.modal:has(.resultHero) .close{background:#f4dfb9;color:#69482f}.sdWaitCode{color:#69482f}.sdWaitMeta{color:#84694a}.resultHero{background:#e7edc5;border-color:#a5b77b;box-shadow:none}.resultHero.loss{background:#f4d6c9;border-color:#d8a18e}.resultHero.replay{background:#e8e4c5;border-color:#b8b38c}.resultHero strong,.resultHero small,.resultHero .amount,.resultHero.loss .amount{color:#69482f}.resultRow,.resultRow.winner,.resultRow.folded{background:#fff8e8;border:1px solid #d7bd90;color:#69482f}.resultRow.winner{background:#e7edc5;border-color:#a5b77b}.resultRow.folded{opacity:.72}.resultPerson small,.resultStats small,.resultCards .hiddenHand{color:#84694a}.resultStats strong{color:#69482f}.resultStats .gain{color:#50733c}.resultStats .debt{color:#a24d40}
 @media(orientation:landscape){#app .mycards,#app .seat .hands{width:100%;justify-content:center}#app .mycards .card,#app .seat .card{flex-shrink:0}#app .seat .hands{height:auto}#app .table[data-count="4"] #seat2{grid-area:1/4/3/5}.sdWaitSlots{grid-template-columns:repeat(5,minmax(0,1fr))}}
+/* v10 — rebuilt landscape layout: independent seats, pot and hand zones */
+[hidden]{display:none!important}
+.lobbyPanel{background:#fff0d6;color:#69482f;border:1px solid #d4a96a;border-radius:18px;box-shadow:0 4px #a78150,0 10px 24px #0004}
+.lobbyPanel h2,.lobbyPanel .fieldLabel,.lobbyPanel .fieldLabel small{color:#69482f}
+.screenHead{display:grid;grid-template-columns:36px 1fr 36px;align-items:center;grid-column:1/-1;gap:6px;margin-bottom:4px}
+.screenHead h2{text-align:center;margin:0!important}.screenHead .sdBack{height:32px;width:34px;padding:0!important;font-size:24px;line-height:1;background:#f4dfb9;color:#69482f;border:1px solid #d4b17c;box-shadow:0 2px #c6a16a}
+.sdHome{display:flex;flex-direction:column;gap:10px}.sdHome h2{margin:0;text-align:center}.sdHome p{font-size:12px;margin:2px;text-align:center}
+.sdMode{display:grid;grid-template-columns:38px 1fr 20px;align-items:center;gap:10px;text-align:left;width:100%;min-height:58px;padding:9px 12px;background:#dce7b7;color:#4c6038;border:1px solid #a4b579;box-shadow:0 3px #91a36b}.sdMode.ai{background:#f8dfab;color:#77502c;border-color:#d5a45f;box-shadow:0 3px #c6a16a}.sdMode span{font-size:25px;text-align:center}.sdMode b,.sdMode small{display:block}.sdMode b{font-size:17px}.sdMode small{font-size:11px;margin-top:3px}.sdMode i{font-size:24px;font-style:normal;text-align:right}
+.sdHome .lobbyLinks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:4px}.sdHome .lobbyLinks button{background:#f5e2bf;color:#72502e;border-color:#d6b47d;box-shadow:0 2px #c6a16a;font-size:10px;padding:8px 3px}.sdHome .returnHwatu,.sdHome .lobbySub{color:#84694a}.sdHome #chargeMoney{background:#dce7b7;color:#4c6038}.sdHome #joinCode{font:900 28px system-ui;letter-spacing:.18em;text-align:center;width:100%;padding:12px;border:2px solid #d2aa72;border-radius:10px;background:#fff9ec;color:#69482f}
+#sdSetup{gap:6px}#sdSetup .fieldLabel{margin:0}#sdSetup .networkRow{display:flex;align-items:center;justify-content:space-between;gap:8px;grid-column:1/-1;font-size:12px}#sdSetup select{padding:5px 9px;border:1px solid #d2aa72;border-radius:7px}#sdSetup .startGame{margin:5px 0 0;min-height:40px}
+.sdWaitCode{font:900 28px system-ui;letter-spacing:.15em;text-align:center;color:#69482f;margin:4px}.sdWaitMeta{text-align:center;font-size:12px;color:#84694a}.sdWaitSlots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0}.sdWaitSlot{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid #c6a570;border-radius:10px;background:#f5e2bb;color:#67492e;padding:8px 2px;text-align:center;font-size:10px}.sdWaitSlot img{width:38px;height:38px;border-radius:50%;object-fit:cover}.sdWaitSlot b{font-size:11px}.sdWaitSlot small{font-size:9px}.sdWaitSlot.empty{opacity:.55}.sdWaitSlot.ready{background:#d9e6b9}.sdWaitActions{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:7px}.sdWaitActions button{min-height:42px;padding:6px}
+#peelStage{position:fixed;inset:0;z-index:180;background:#101b15dc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:12px;touch-action:none}
+.peelStageTitle{font-size:clamp(14px,3vh,22px);font-weight:900;color:#ffe9b5;text-align:center}
+#peelStageCard{display:flex;justify-content:center;align-items:center}
+#peelStageCard .card{width:clamp(88px,30vh,180px);height:auto;aspect-ratio:220/344;max-height:65dvh;border-radius:9px;box-shadow:0 8px 25px #0009;touch-action:none;position:relative;overflow:hidden}
+#peelStageCard .card img{width:100%;height:100%;object-fit:fill}#peelStageCard .peelprompt{font-size:13px;padding:5px}
+.peelStageFooter{display:flex;align-items:center;gap:12px;color:#ffe9b5;font-size:12px}.peelStageFooter button{padding:7px 12px;min-height:34px}
+@media(orientation:landscape){
+.lobby{grid-template-columns:minmax(150px,.8fr) minmax(0,1.3fr);gap:clamp(12px,4vw,45px);max-width:1000px;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+.lobbyPanel{max-width:520px;width:100%;justify-self:center;padding:12px}.sdHome{display:flex}.lobbyHero{gap:8px}.sdHome .lobbyLinks{grid-template-columns:repeat(4,minmax(0,1fr))}
+#app{height:100dvh;min-height:0;grid-template-rows:34px minmax(0,1fr) 48px;gap:6px;background:#49382c;padding-top:max(5px,env(safe-area-inset-top));padding-bottom:max(5px,env(safe-area-inset-bottom))}
+#app .top{min-height:0;height:34px;gap:5px;padding:0;background:none}#app .top .iconbtn,#app .headeraction{height:32px;min-height:32px}#app .top .brand h1{font-size:clamp(15px,2.4vw,22px)}#app .top .brand p{display:none}
+#app .table{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:minmax(0,1fr) minmax(0,1.05fr) minmax(0,.9fr);gap:2px 5px;min-height:0;max-height:none;padding:8px 12px;border:2px solid #d8b980;border-radius:48px;background:radial-gradient(ellipse at 50% 45%,#527c5e,#365c45 70%,#2a4838);box-shadow:inset 0 0 0 4px #6c553a,0 3px 8px #0005}
+#app .table:before{inset:7px;border-radius:40px;pointer-events:none}#app .table:after{display:none}
+#app #topSeats,#app .centerplay{display:contents}
+#app #seat1{grid-area:1/3/2/6;align-self:center}#app #seat2{grid-area:1/8/2/11;align-self:center}
+#app #leftSeat{grid-area:2/1/4/4;align-self:center;display:flex}#app #rightSeat{grid-area:2/10/4/13;align-self:center;display:flex}
+#app .table[data-count="2"] #seat1{grid-area:1/5/2/9}#app .table[data-count="3"] #seat1{grid-area:1/2/2/5}#app .table[data-count="3"] #seat2{grid-area:1/9/2/12}#app .table[data-count="4"] #seat2{grid-area:1/9/2/12}
+#app .seat{min-width:0;min-height:0;width:100%;max-width:170px;justify-self:center}#app .seatbox{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;gap:2px 4px;padding:0;background:none;border:0;box-shadow:none;align-items:center;min-height:0}
+#app .seat .profile{grid-area:1/1/2/3;width:100%;padding:3px 5px;min-height:26px;border-radius:8px;background:#e8d5af;color:#60482f;gap:4px;justify-content:center;box-shadow:0 2px #1d392b}
+#app .seat .profile.active{outline:2px solid #ffdc80;background:#fff0bf}#app .seat .avatar{width:clamp(20px,6vh,34px);height:clamp(20px,6vh,34px)}#app .seat .info strong,#app .seat .info b{color:#60482f;font-size:clamp(9px,1.45vw,14px);white-space:nowrap}
+#app .seat .hands{grid-area:2/1/4/2;width:auto;height:auto;min-height:0;gap:3px;justify-content:center}#app .seat .card{width:clamp(21px,7.4vh,44px);max-width:47%;height:auto;aspect-ratio:220/344;flex-shrink:0}
+#app .seat .act{grid-area:2/2/3/3;margin:0;align-self:end;padding:2px 4px;font-size:10px;min-height:0;text-align:center}#app .seat .chipmark{grid-area:3/2/4/3;align-self:start;justify-content:center;font-size:10px;white-space:nowrap}#app .seat .chipmark:before{display:none}
+#app .pot{grid-area:2/4/3/10;justify-self:stretch;align-self:stretch;display:grid;grid-template-rows:12px 24px minmax(0,1fr);gap:1px;max-width:none;max-height:none;height:auto;min-height:0;padding:3px 12px 6px;background:#294d38;border:1px dashed #8da181;border-radius:28px;box-shadow:none;text-align:center}
+#app .pot small{font-size:10px;line-height:12px}#app .pot strong{font:900 clamp(18px,3.1vw,29px)/24px system-ui;color:#ffe4a1}#app .pot .pile{width:100%;height:100%;max-width:none;max-height:none;min-height:0;margin:0;position:relative;overflow:visible}#app .pot .sub{display:none}
+#app .hint{grid-area:1/6/2/8;align-self:center;height:auto;min-width:0;margin:0;text-align:center}#app .hint span{white-space:normal;word-break:keep-all;font-size:10px;padding:3px;max-width:100%;width:auto}
+#app .myarea{grid-area:3/4/4/10;display:flex;flex-direction:row;justify-content:center;align-items:center;gap:8px;height:100%;padding:2px 0;min-height:0}
+#app .mycards{display:flex;width:auto;height:100%;min-height:0;gap:5px;align-items:center;flex:none;margin:0;padding:0}#app .mycards .card{width:clamp(28px,10vh,54px);max-width:none;max-height:100%;aspect-ratio:220/344;flex-shrink:0}
+#app .rankbox{width:auto;max-width:105px;flex:0 1 auto;min-height:0;margin:0;align-items:center;justify-content:center}#app .rankbox strong{font-size:clamp(12px,2vw,18px);padding:3px 7px}#app .rankbox small{font-size:9px}#app .personalRankFx{height:35px;bottom:calc(100% - 6px);z-index:8}
+#app .shoe{display:none}#app .bottomDock{display:grid;grid-template-columns:minmax(100px,1.2fr) minmax(0,5fr) 65px;align-items:center;gap:5px;min-height:0}
+#app .playerbar{width:100%;height:46px;min-height:0;padding:3px 5px;gap:4px;background:#ead5ad;color:#60482f;border-radius:8px;box-shadow:none}#app .playerbar .wallet strong,#app .playerbar .wallet span,#app .playerbar .wallet small{color:#60482f}#app .playerbar .wallet strong{font-size:clamp(10px,1.6vw,16px)}#app .playerbar .avatar{width:25px;height:25px}
+#app .controls{display:flex;align-items:center;gap:4px;width:100%;min-height:0}#app .controls button{flex:1;min-width:0;height:43px;min-height:43px;padding:2px;border-radius:7px;font-size:clamp(11px,1.7vw,16px);box-shadow:0 2px #26372a}#app .controls button small{font-size:clamp(8px,1.2vw,11px);white-space:nowrap}#app .controls .disabledtitle{width:100%;min-height:40px}
+#app .playerTools{display:flex;gap:3px}#app .playerTools .iconbtn{width:31px;height:43px;font-size:16px;padding:0}#app .playerTools .iconbtn small{font-size:8px}
+#pile .note,body>.note.flying{width:clamp(23px,8vh,43px);height:clamp(11px,3.8vh,21px);padding:0 1px;border-radius:2px}#pile .note .portrait,body>.note.flying .portrait{width:40%;height:90%}#pile .note .notevalue,body>.note.flying .notevalue{font-size:clamp(5px,1.7vh,9px)}#pile .note .notevalue small,#pile .note .notevalue i,body>.note.flying .notevalue small,body>.note.flying .notevalue i{display:none}
+#pile .note.coin,body>.note.coin.flying{width:clamp(13px,4.8vh,27px);height:clamp(13px,4.8vh,27px);border-width:1px;border-radius:50%}#pile .note.coin .portrait,body>.note.coin.flying .portrait{width:60%;height:60%;top:1px}#pile .note.coin .coinValue,body>.note.coin.flying .coinValue{font-size:clamp(4px,1.2vh,7px);bottom:1px}
+}
+@media(orientation:landscape) and (max-height:440px){#app{grid-template-rows:32px minmax(0,1fr) 46px}.lobbyPanel{padding:9px}.sdHome{gap:7px}.sdMode{min-height:49px;padding:6px 9px}.sdMode b{font-size:15px}.sdMode small{font-size:10px}#app .table{padding:5px 9px}#app .pot{grid-template-rows:10px 20px minmax(0,1fr);padding:2px 10px 4px}#app .pot strong{line-height:20px;font-size:21px}#app .pot small{line-height:10px}#app .seat .profile{padding:2px 4px}#app .seat .act,#app .seat .chipmark{font-size:9px}#app .mycards .card{width:clamp(28px,10vh,42px)}}
 </style>
 </head>
 <body>
@@ -146,7 +140,7 @@ body{min-height:100svh;background:#161a15}
 <main id="lobby" class="lobby">
  <section class="lobbyHero"><div class="heroArt"><img src="art/seotda/v7/9604300fd710.webp" alt=""></div><div class="heroIdentity"><h1>별밤 섯다</h1><p>민정이의 놀이터</p></div><div class="lobbyWallet"><span>보유 게임머니</span><strong id="lobbyMoney">100,000원</strong></div></section>
  <section class="lobbyPanel" id="sdSetup" hidden>
-  <h2 id="setupTitle">AI 대전 설정</h2><button id="setupBack" class="sdBack">‹ 뒤로</button>
+  <div class="screenHead"><button id="setupBack" class="sdBack" aria-label="뒤로">‹</button><h2 id="setupTitle">AI 대전 설정</h2><span></span></div>
   <label class="fieldLabel">참가 인원 <small>본인 포함</small></label><div class="choiceRow" id="countChoices"></div>
   <label class="fieldLabel">AI 난이도</label><div class="difficultyGrid" id="difficultyChoices"></div>
   <label class="fieldLabel">경기장</label><div class="roomGrid" id="roomChoices"></div>
@@ -156,8 +150,8 @@ body{min-height:100svh;background:#161a15}
  <section class="lobbyPanel sdHome" id="sdHome"><h2>오늘도 즐거운 한 판!</h2><button class="sdMode" id="modeOnline"><span>♧</span><div><b>온라인 대전</b><small>친구와 초대 코드로 함께 플레이</small></div><i>›</i></button><button class="sdMode ai" id="modeAI"><span>☾</span><div><b>AI 대전</b><small>혼자서 2~5인 대결</small></div><i>›</i></button><div class="lobbyLinks"><button id="previewRanks">족보 연출 미리보기</button><button id="previewSounds">효과음 미리듣기</button><button id="previewMoney">폼푸 화폐 보기</button><button id="previewResult">결과 화면 미리보기</button></div>
   <p class="lobbySub">맞고와 게임머니 공유 · 실제 사용자와 AI 혼합 대전</p><a class="returnHwatu" href="./hwatu.html">화투 타이틀로 돌아가기</a>
   <button id="chargeMoney" hidden>무료 충전 30,000원</button></section>
- <section class="lobbyPanel sdHome" id="sdOnline" hidden><h2>온라인 대전</h2><button class="sdMode" id="modeCreate"><span>＋</span><div><b>방 만들기</b><small>인원 및 판돈 설정 후 초대 코드 발급</small></div><i>›</i></button><button class="sdMode ai" id="modeJoin"><span>♧</span><div><b>초대 코드 입장</b><small>친구가 만든 방에 참가</small></div><i>›</i></button><button id="onlineBack">‹ 뒤로</button></section>
- <section class="lobbyPanel sdHome" id="sdJoin" hidden><h2>초대 코드 입장</h2><p>친구에게 받은 6자리 방 번호를 입력하세요.</p><input id="joinCode" inputmode="numeric" maxlength="6" placeholder="000000" aria-label="방 번호"><button class="gold" id="joinGame">입장하기</button><button id="joinBack">‹ 뒤로</button></section>
+ <section class="lobbyPanel sdHome" id="sdOnline" hidden><div class="screenHead"><button id="onlineBack" class="sdBack" aria-label="뒤로">‹</button><h2>온라인 대전</h2><span></span></div><button class="sdMode" id="modeCreate"><span>＋</span><div><b>방 만들기</b><small>인원 및 판돈 설정 후 초대 코드 발급</small></div><i>›</i></button><button class="sdMode ai" id="modeJoin"><span>♧</span><div><b>초대 코드 입장</b><small>친구가 만든 방에 참가</small></div><i>›</i></button></section>
+ <section class="lobbyPanel sdHome" id="sdJoin" hidden><div class="screenHead"><button id="joinBack" class="sdBack" aria-label="뒤로">‹</button><h2>초대 코드 입장</h2><span></span></div><p>친구에게 받은 6자리 방 번호를 입력하세요.</p><input id="joinCode" inputmode="numeric" maxlength="6" placeholder="000000" aria-label="방 번호"><button class="gold" id="joinGame">입장하기</button></section>
 </main>
 <main id="app" hidden>
  <header class="top">
@@ -192,7 +186,7 @@ body{min-height:100svh;background:#161a15}
  </div>
  </div>
 </main>
-<div class="overlay" id="modal" hidden><section class="modal" role="dialog" aria-modal="true"><div class="modhead"><h2 id="modalTitle"></h2><button class="close" id="modalClose" aria-label="닫기">×</button></div><div id="modalContent"></div></section></div>
+<div id="peelStage" hidden role="dialog" aria-modal="true" aria-label="두 번째 패 확인"><div class="peelStageTitle">두 번째 패를 확인하세요</div><div id="peelStageCard"></div><div class="peelStageFooter"><span>위로 밀어 패 확인</span><button id="peelSkip">바로 공개</button></div></div><div class="overlay" id="modal" hidden><section class="modal" role="dialog" aria-modal="true"><div class="modhead"><h2 id="modalTitle"></h2><button class="close" id="modalClose" aria-label="닫기">×</button></div><div id="modalContent"></div></section></div>
 <script>
 'use strict';
 const A={"faces":["art/seotda/v7/a6156031a7bb.webp","art/seotda/v7/b5cd3a3eab07.webp","art/seotda/v7/15704262f457.webp","art/seotda/v7/7306fe27b8bd.webp","art/seotda/v7/91fdab01edba.webp","art/seotda/v7/72499cdcc1ff.webp","art/seotda/v7/22c3bd2226cf.webp","art/seotda/v7/b09c55a22d1a.webp","art/seotda/v7/ead0b8c7834c.webp","art/seotda/v7/94b5a5ff91af.webp","art/seotda/v7/6521c9ebc267.webp","art/seotda/v7/9ef9a509c06a.webp","art/seotda/v7/13b02d678e14.webp","art/seotda/v7/17ee0fcf96b0.webp","art/seotda/v7/ebea2bf990f5.webp","art/seotda/v7/7563cf7e3ec0.webp","art/seotda/v7/7cc7532c16ab.webp","art/seotda/v7/292c9b65986c.webp","art/seotda/v7/f271e6cd8dbc.webp","art/seotda/v7/3a59db0c1587.webp"],"backs":["art/seotda/v7/1f7005cd1c9e.webp","art/seotda/v7/5c19bace39d8.webp","art/seotda/v7/da08821223f7.webp","art/seotda/v7/a2f288b3dbbf.webp","art/seotda/v7/db2da08d199f.webp"],"avatars":["art/seotda/v7/9604300fd710.webp","art/seotda/v7/00e7bc0ad7ce.webp","art/seotda/v7/4aa45c530cd1.webp","art/seotda/v7/37678f6f4420.webp","art/seotda/v7/daa5a21b2de1.webp"],"emotes":["art/seotda/v7/e995f00dbfb5.webp","art/seotda/v7/d60d439f5736.webp","art/seotda/v7/9803b5dd1e22.webp","art/seotda/v7/ef1c00b94714.webp","art/seotda/v7/609b4541d90e.webp","art/seotda/v7/aaef717ae987.webp","art/seotda/v7/37678f6f4420.webp","art/seotda/v7/daa5a21b2de1.webp","art/seotda/v7/0bccb4fffdc6.webp","art/seotda/v7/2a25acd5699c.webp","art/seotda/v7/67b5e88c5f94.webp"],"sfx":"art/seotda/v7/e7a86f3475e8.wav","paw":"art/seotda/v7/516741bbfc55.webp","newSfx":"art/seotda/v7/ea881fac1959.wav","sfxMap":{"shuffle":[0.0,0.36],"deal":[0.38,0.13],"peel":[0.53,0.26],"flip":[0.81,0.24],"ante":[1.07,0.27],"check":[1.36,0.13],"min":[1.51,0.2],"call":[1.73,0.2],"double":[1.95,0.25],"quarter":[2.22,0.31],"half":[2.55,0.33],"max":[2.9,0.35],"allin":[3.27,0.42],"fold":[3.71,0.19],"land":[3.92,0.15],"collect":[4.09,0.36],"turn":[4.47,0.23],"confirm":[4.72,0.12],"win":[4.86,0.49],"lose":[5.37,0.3],"replay":[5.69,0.31],"rank:망통":[6.02,0.25],"rank:1끗":[6.29,0.245],"rank:2끗":[6.555,0.26],"rank:3끗":[6.835,0.275],"rank:4끗":[7.13,0.29],"rank:5끗":[7.44,0.305],"rank:6끗":[7.765,0.32],"rank:7끗":[8.105,0.335],"rank:8끗":[8.46,0.35],"rank:갑오":[8.83,0.365],"rank:세륙":[9.215,0.37],"rank:장사":[9.605,0.37],"rank:장삥":[9.995,0.37],"rank:구삥":[10.385,0.37],"rank:독사":[10.775,0.37],"rank:알리":[11.165,0.37],"rank:1땡":[11.555,0.382],"rank:2땡":[11.957,0.394],"rank:3땡":[12.371,0.406],"rank:4땡":[12.797,0.418],"rank:5땡":[13.235,0.43],"rank:6땡":[13.685,0.442],"rank:7땡":[14.147,0.454],"rank:8땡":[14.621,0.466],"rank:9땡":[15.107,0.478],"rank:장땡":[15.605,0.49],"rank:13광땡":[16.115,0.66],"rank:18광땡":[16.795,0.66],"rank:38광땡":[17.475,0.66],"rank:암행어사":[18.155,0.37],"rank:땡잡이":[18.545,0.37],"rank:멍텅구리 구사":[18.935,0.37],"rank:구사":[19.325,0.37],"activate:암행어사":[19.715,0.43],"activate:땡잡이":[20.165,0.43],"activate:구사":[20.615,0.43],"activate:멍텅구리 구사":[21.065,0.43],"coinOne":[25.364,0.24],"coinMany":[25.624,0.27],"paperOne":[22.385,0.39],"paperBundle":[22.795,0.44],"heavyMoney":[23.255,0.46],"mixedMoney":[25.914,0.43],"mixedHeavy":[26.364,0.49],"collectMoney":[26.874,0.45]}};
@@ -446,12 +440,12 @@ function renderCardsOnly(){
  $('leftSeat').innerHTML=seatMarkup(n>=4?3:null);
  $('rightSeat').innerHTML=seatMarkup(n>=5?4:null);
  const p=players[0];
- $('mycards').innerHTML=p?.hand.map((c,j)=>cardMarkup(c,j===0||peek,{owner:0,peel:j===1&&!peek&&phase==='peeling'&&!p.fold})).join('')||'';
+ $('mycards').innerHTML=p?.hand.map((c,j)=>cardMarkup(c,j===0||peek,{owner:0,peel:false})).join('')||'';
  let r=p?.hand.length===2&&peek?judge(p.hand):null;
  $('rankbox').style.setProperty('--rankcolor',r?(THEMES[r.name]?.color||'#d3a456'):'#d3a456');$('rankbox').dataset.tier=r?(SPECIAL[r.name]?'special':r.rank>=26?'light':r.rank<10?'small':'normal'):'normal';
  $('rankbox').innerHTML=r?'<strong>'+r.name+'</strong><small>'+(SPECIAL[r.name]?SPECIAL[r.name]:'')+'</small>':p?.fold?'<strong>다이</strong>':p?.hand.length===2?'<small>위로 밀어 두 번째 패 확인</small>':p?.hand.length?'<small>첫 패 · '+month(p.hand[0])+'월 '+kind(p.hand[0])+'</small>':'<small>패 분배 중</small>';
  if(settledWinners.has(0)||settledLosers.has(0))$('rankbox').insertAdjacentHTML('beforeend','<small class="my-outcome">'+(settledWinners.has(0)?'승리':'패배')+'</small>');
- bindPeel();
+ syncPeelStage();
 }
 function splitChips(amount){
  let rem=Math.floor(amount),out=[];
@@ -481,10 +475,7 @@ function renderControls(){
   b.innerHTML=name+(sub?'<small>'+sub+'</small>':'');b.onclick=fn;bar.append(b)
  };
  if(phase==='betting'&&actor===0){for(let o of options(0))make(o.name,o.type==='fold'?'포기':fmt(o.amount),o.cls,()=>action(0,o,job),o.legal);return}
- if(phase==='peeling'){
-  make('↑ 위로 밀어 패쪼기','화투패를 직접 드래그하세요','green',()=>{},false,true);
-  make('바로 공개','패쪼기 생략','dim',()=>confirmPeel(job),true,true);return;
- }
+ if(phase==='peeling'){make('두 번째 패 확인 중','','dim',()=>{},false,true);return;}
  if(phase==='replay'){make('결과 확인','','dim',()=>openResult(roundReport),true,true);make('재경기','기존 판돈 '+fmt(pot)+' 유지','gold',()=>startHand(true),true,true);make('족보 보기','','dim',openGuide,true,true);return}
  if(phase==='ended'){make('결과 확인','','dim',()=>openResult(roundReport),!!roundReport,true);if(players[0].money>=config.ante)make('다음 판','기본 판돈 '+fmt(config.ante),'gold',()=>startHand(false),true,true);make('타이틀로 돌아가기','','dim',returnLobby,true,true);return}
  let t=document.createElement('div');t.className='disabledtitle';t.textContent=phase==='ai'?'상대가 베팅 중이에요':phase==='showdown'?'승패 확인 및 판돈 정산':phase==='revealing'?'족보 완성':'게임 진행 중';bar.append(t);
@@ -493,6 +484,15 @@ function render(){
  $('modeLabel').textContent=config.count+'인 AI · '+DIFFICULTIES[config.difficulty];$('roundLabel').textContent=handNo+'판 · '+round+'구';$('anteLabel').textContent=fmt(config.ante);
  $('wallet').textContent=fmt(players[0]?.money||0);$('message').textContent=message;
  renderCardsOnly();renderPot();renderControls();updateTurnUI();$('myCommitted').textContent='베팅 '+fmt(players[0]?.committed||0);$('playerbar').classList.toggle('is-win',settledWinners.has(0));$('playerbar').classList.toggle('is-loss',settledLosers.has(0));
+}
+let peelStageKey='';
+function syncPeelStage(){
+ const stage=$('peelStage'),p=players[0],on=phase==='peeling'&&!peek&&p?.hand.length===2&&!p.fold;
+ if(!on){stage.hidden=true;peelStageKey='';$('peelStageCard').replaceChildren();return}
+ const key=job+':'+handNo+':'+p.hand[1];
+ if(!stage.hidden&&key===peelStageKey)return;
+ peelStageKey=key;stage.hidden=false;$('peelStageCard').innerHTML=cardMarkup(p.hand[1],false,{owner:0,peel:true});
+ $('peelSkip').onclick=()=>confirmPeel(job);bindPeel();
 }
 function bindPeel(){
  const el=$('peelCard');if(!el)return;const cover=el.querySelector('.cover'),prompt=el.querySelector('.peelprompt');let start=0,last=0,activeId=null,h=el.clientHeight,lastSlide=0;
@@ -527,7 +527,7 @@ async function toss(i,value,win,token,actionAlreadyPlayed=false){
  if(win||typeof actionAlreadyPlayed==='string')setTimeout(()=>{if(job===token)cue(sound,win?.9:1)},config.fast?310:590);
  for(let k=0;k<list.length;k++){
   const d=list[k],el=chip(d),serial=pileSerial++;
-  let rx=.17+((serial*0.61803398875)%1)*.66,ry=.18+((serial*.41421356237)%1)*.64;
+  let rx=.14+((serial*0.61803398875)%1)*.72,ry=.24+((serial*.41421356237)%1)*.52;
   const tilt=((serial*37)%51-25),z=serial+1;
   el.classList.add('flying');document.body.append(el);
   let ew=el.offsetWidth||(d.coin?36:66),eh=el.offsetHeight||(d.coin?36:31);
@@ -768,7 +768,7 @@ async function sdCommand(a,extra={}){
  if(!sd||sdBusy)return;sdBusy=true;try{const v=await sdRequest(a,extra);if(a==='leave'){sdDisconnect();return}await sdApply(v)}catch(e){sdError(e)}finally{sdBusy=false}
 }
 function sdDisconnect(){
- clearInterval(sdTimer);sdTimer=null;sd=null;sdView=null;sdLast=-1;sdProfile=false;sdOldReturn();sdScreen('home');sdLoadProfile();
+ clearInterval(sdTimer);sdTimer=null;sd=null;sdView=null;sdLast=-1;sdProfile=false;sdOldReturn();$('peelStage').hidden=true;peelStageKey='';$('peelStageCard').replaceChildren();sdScreen('home');sdLoadProfile();
 }
 function sdStaticPile(value){
  $('pile').replaceChildren();pileEntries=[];pileSerial=0;displayPot=value;
