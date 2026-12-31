@@ -309,7 +309,7 @@ class H(SimpleHTTPRequestHandler):
   if path in ('/','/balloon-cup.html','/davinci-code.html','/pudding-tower.html'):
    self.path='/index.html';return True
   if path=='/wall-go-v9.html':self.path='/wall-go.html';return True
-  return path in ('/index.html','/wall-go.html','/matgo.html','/splendor.html','/purin.svg','/manifest.webmanifest') or path.startswith('/art/')
+  return path in ('/index.html','/wall-go.html','/matgo.html','/hwatu.html','/seotda.html','/splendor.html','/purin.svg','/manifest.webmanifest') or path.startswith('/art/')
  def send(self,obj,status=200):return wg382.Handler.send(self,obj,status)
  def do_GET(self):
   if self.path.split('?',1)[0]=='/sp/ws':return splendor_server.websocket(self)
