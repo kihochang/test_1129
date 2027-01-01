@@ -261,7 +261,7 @@ def settlement(g,p,forfeit=False):
         nonlocal factor
         if n>1: factor*=n;details.append(f'{label} ×{n}')
     if not forfeit and not g.get('specialWin'):
-        mul(2**max(0,g['go'][p]-2),'고');mul(2 if a['p']>=10 and 0<b['p']<=7 else 1,'피박');mul(2 if a['g']>=3 and b['g']==0 else 1,'광박');mul(2 if a['a']>=7 else 1,'멍박');mul(2 if g['go'][1-p] else 1,'고박');mul(g['drawMultiplier'],'나가리');mul(2**g['bombs'][p],'폭탄');mul(2**g['shaken'][p],'흔들기');mul(g['mission']['mult'] if (g['missionDone'][p] or g['mission']['type']=='win') else 1,'미션')
+        mul(2**max(0,g['go'][p]-2),'고');mul(2 if a['p']>=10 and 0<b['p']<=7 else 1,'피박');mul(2 if a['g']>=3 and b['g']==0 else 1,'광박');mul(2 if a['a']>=7 else 1,'멍박');mul(2 if g['go'][1-p] else 1,'고박');mul(g['drawMultiplier'],'나가리');mul(2**max(0,g['bombs'][p]-g.get('overlapBombs',[0,0])[p]),'폭탄');mul(2**g['shaken'][p],'흔들기');mul(g['mission']['mult'] if (g['missionDone'][p] or g['mission']['type']=='win') else 1,'미션')
     points=max(7,a['total']) if forfeit else 7 if g.get('chongtong')==p or g.get('specialWin') else a['total']
     if g.get('specialWin'):details.append(g['specialWin'])
     amount=min(g['money'][1-p],points*factor*g['stake']);amount=0 if not forfeit and not g['cap'][1-p] and g.get('chongtong') is None and not g.get('specialWin') else amount
@@ -326,10 +326,11 @@ def turn(g,p,c):
     bomb=False
     if len(held)>=2 and len(held)+len(first)==4 and first:
         bomb=yield dict(type='bomb',choices=[True,False],cards=held)
-    if not bomb and len(held)==3 and month(c) not in g['shakenMonths'][p]:
+    if not bomb and len(held)>=3 and month(c) not in g['shakenMonths'][p]:
         g['shakenMonths'][p].append(month(c));shake=yield dict(type='shake',choices=[True,False],cards=held)
         if shake:
             g['shaken'][p]+=1
+            g.setdefault('acceptedShakeMonths',[[],[]])[p].append(month(c))
             event(g,'흔들기',p,ids=held,hand_indices=[g['hand'][p].index(x) for x in held])
     if bomb:
         event(g,'bombFlight',p,ids=held,hand_indices=[g['hand'][p].index(x) for x in held])
@@ -346,7 +347,9 @@ def turn(g,p,c):
     cap_before=len(g['cap'][p])
     picked=[];take=[];steals=0;key=None
     if bomb:
-        g['bombs'][p]+=1;g['hand'][p]=[x for x in g['hand'][p] if x not in held]
+        g['bombs'][p]+=1
+        if month(c) in g.get('acceptedShakeMonths',[[],[]])[p]:g.setdefault('overlapBombs',[0,0])[p]+=1
+        g['hand'][p]=[x for x in g['hand'][p] if x not in held]
         for _ in range(len(held)-1):g['blank']-=1;g['hand'][p].append(g['blank'])
         collect(g,p,first+held);yield from cup(g,p);event(g,'폭탄',p,flight=True);steal(g,p)
     elif c>=0:
@@ -405,7 +408,7 @@ def deal(g,first,mult=1):
     d=list(range(50));random.shuffle(d);floor=[];bs=[]
     while len(floor)<8:
         c=d.pop();(bs if c>=48 else floor).append(c)
-    g.update(phase='play',round_id=secrets.token_hex(16),round=g.get('round',0)+1,first=first,turn=first,floor=floor,hand=[d[:10],d[10:20]],deck=d[20:],cap=[[],[]],go=[0,0],lastGo=[-1,-1],cup=False,cupDecided=False,mission=mission(),missionDone=[False,False],achievementSeen=[set(),set()],missionFirst=None,matches=[0,0],ppuks=[0,0],ppukStreak=[0,0],emptyStreak=[0,0],turnCount=[0,0],specialPaid=[0,0],specialWin=None,shaken=[0,0],bombs=[0,0],shakenMonths=[[],[]],ppukOwner={},blank=-100,chongtong=None,drawMultiplier=mult,winner=None,result=None,pending=None,initialBonus=bs,ready=[],due=time.monotonic()+.7)
+    g.update(phase='play',round_id=secrets.token_hex(16),round=g.get('round',0)+1,first=first,turn=first,floor=floor,hand=[d[:10],d[10:20]],deck=d[20:],cap=[[],[]],go=[0,0],lastGo=[-1,-1],cup=False,cupDecided=False,mission=mission(),missionDone=[False,False],achievementSeen=[set(),set()],missionFirst=None,matches=[0,0],ppuks=[0,0],ppukStreak=[0,0],emptyStreak=[0,0],turnCount=[0,0],specialPaid=[0,0],specialWin=None,shaken=[0,0],bombs=[0,0],shakenMonths=[[],[]],acceptedShakeMonths=[[],[]],overlapBombs=[0,0],ppukOwner={},blank=-100,chongtong=None,drawMultiplier=mult,winner=None,result=None,pending=None,initialBonus=bs,ready=[],due=time.monotonic()+.7)
     event(g,'deal',first);g['gen']=opening(g);advance(g,new=True)
 
 def new_pick(g):

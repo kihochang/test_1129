@@ -751,7 +751,7 @@ async function sdLoadProfile(){try{let p=await sdRequest('profile');lobbyBalance
 $('humanCount').onchange=renderLobby;
 async function sdConnect(a,extra){
  if(sdBusy||sd)return;sdBusy=true;unlock();
- try{sd=await sdRequest(a,extra);sdLast=-1;sdView=null;sdPeelKey='';sdEmote='';sdReady=false;job++;stopTurnClock();$('pile').replaceChildren();pileEntries=[];displayPot=0;roundReport=null;await sdApply(await sdRequest('state'));sdTimer=setInterval(sdPoll,450)}
+ try{sd=await sdRequest(a,extra);sdLast=-1;sdView=null;sdPeelKey='';sdEmote='';sdReady=false;job++;stopTurnClock();$('pile').replaceChildren();pileEntries=[];displayPot=0;roundReport=null;await sdApply(await sdRequest('state'));sdTimer=setInterval(sdPoll,750)}
  catch(e){sdError(e);if(sd&&!sdTimer)sdTimer=setInterval(sdPoll,650)}finally{sdBusy=false}
 }
 let sdMode='home';
@@ -762,6 +762,7 @@ $('startGame').onclick=()=>sdConnect('create',{count:config.count,human:+$('huma
 $('joinGame').onclick=()=>{const code=$('joinCode').value.trim();if(!/^\d{6}$/.test(code)){sdError(Error('6자리 방 번호를 입력하세요'));return}sdConnect('join',{code})};
 $('chargeMoney').onclick=async()=>{if(sdBusy)return;sdBusy=true;try{let p=await sdRequest('recharge');lobbyBalance=p.money;charges=p.charges;renderLobby();cue('collect')}catch(e){sdError(e)}finally{sdBusy=false}};
 async function sdPoll(){
+ if(document.hidden)return;
  if(!sd||sdBusy)return;sdBusy=true;try{await sdApply(await sdRequest('state'))}catch(e){if(Date.now()-sdLastError>5000){sdLastError=Date.now();if(e.message.includes('만료')){sdDisconnect();sdError(e)}else $('message').textContent='연결 재시도 중'}}finally{sdBusy=false}
 }
 async function sdCommand(a,extra={}){
@@ -826,7 +827,7 @@ render=function(){sdOldRender();if(sd&&sdView){$('modeLabel').textContent=config
 renderControls=function(){sdOldControls();if(sd&&sdReady&&['ended','replay'].includes(phase)){for(const b of $('controls').querySelectorAll('button'))if(b.textContent.includes('다음 판')||b.textContent.startsWith('재경기')){b.disabled=true;b.textContent='상대 준비 대기'}}};
 updateTurnUI=function(){if(!sd)return sdOldUpdate();const on=actor===0&&['betting','peeling'].includes(phase);$('myTurnRow').hidden=!on;$('turnMeter').hidden=!on;$('playerbar').classList.toggle('is-turn',on);if(on){const left=Math.max(0,(sdDeadline-performance.now())/1000);$('turnSeconds').textContent=Math.ceil(left)+'초';$('turnMeter').firstElementChild.style.width=Math.min(100,left/30*100)+'%'}};
 $('settingsTop').onclick=()=>{openSettings();if(sd){$('exitGame').textContent='정산 후 나가기';$('exitGame').onclick=()=>{if(['ended','wait'].includes(phase))returnLobby();else sdError(Error('현재 판 정산 후 타이틀로 돌아갈 수 있습니다'))}}};
-(async()=>{await sdLoadProfile();try{const r=await sdRequest('resume');if(r.code&&!sd){sd=r;sdLast=-1;await sdPoll();if(sd)sdTimer=setInterval(sdPoll,450)}}catch(e){sdError(e)}})();
+(async()=>{await sdLoadProfile();try{const r=await sdRequest('resume');if(r.code&&!sd){sd=r;sdLast=-1;await sdPoll();if(sd)sdTimer=setInterval(sdPoll,750)}}catch(e){sdError(e)}})();
 
 </script>
 </body></html>

@@ -44,9 +44,9 @@ function drawCard(g,index,r,t,p,small,w,h){
 function tick(now){
  raf=0;
  if(document.hidden||!active()){clear();return}
- if(now-last<(low()?66:33)){start();return}
+ if(now-last<(low()?100:66)){start();return}
  last=now;const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h){start();return}
- const el=layer(),ratio=Math.min(low()?.75:1.25,devicePixelRatio||1,1440/w);
+ const el=layer(),ratio=Math.min(low()?.5:1,devicePixelRatio||1,960/w,540/h);
  if(el.width!==Math.round(w*ratio)||el.height!==Math.round(h*ratio)){el.width=Math.round(w*ratio);el.height=Math.round(h*ratio)}
  const g=el.getContext('2d');g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,w,h);
  const t=now/1000,small=low();

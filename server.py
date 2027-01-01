@@ -256,7 +256,14 @@ def matgo_page3911(path):
     if page.count(actor_marker)!=1:
         raise ValueError('Matgo costume event marker missing or duplicated')
     page=page.replace(actor_marker,b"for(const e of events){window.matgoCostumeActor3925=e;$('fx').querySelectorAll(",1)
+    with open(os.path.join(os.path.dirname(path),'matgo_perf3939.js'),'rb') as source:
+        patch+=b'\n'+source.read()
     return page.replace(marker,b'\n'+patch+marker,1)
+
+@lru_cache(maxsize=1)
+def matgo_perf_page3939(path):
+    from matgo_perf3939 import optimize
+    return optimize(matgo_page3911(path))
 
 class H(SimpleHTTPRequestHandler):
  extensions_map={**SimpleHTTPRequestHandler.extensions_map,".webmanifest":"application/manifest+json",".js":"text/javascript",".mp3":"audio/mpeg",".wav":"audio/wav"}
@@ -268,8 +275,17 @@ class H(SimpleHTTPRequestHandler):
  def send_head(self):
   # Safari media playback may request byte ranges, including bytes=0-1.
   path=self.path.split('?',1)[0]
+  if path.startswith('/art/perf3939/'):
+   import re
+   match=re.fullmatch(r'/art/perf3939/([0-9a-f]{64})\.webp',path)
+   if not match:self.send_error(404);return None
+   try:asset=matgo_perf_page3939(self.translate_path('/matgo.html'))[1].get(match[1])
+   except (OSError,ValueError):self.send_error(500);return None
+   if asset is None:self.send_error(404);return None
+   self.send_response(200);self.send_header('Content-Type','image/webp');self.send_header('Content-Length',str(len(asset)));self.end_headers()
+   return BytesIO(asset)
   if path=='/matgo.html':
-   try:page=matgo_page3911(self.translate_path(path))
+   try:page=matgo_perf_page3939(self.translate_path(path))[0]
    except (OSError,ValueError):
     self.send_error(500,'Matgo page unavailable');return None
    self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8')
